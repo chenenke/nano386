@@ -224,7 +224,7 @@ const lv_font_t px_font_24 = {
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt, .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,
     .line_height = 27, .base_line = 0, .subpx = LV_FONT_SUBPX_NONE,
     .underline_position = 0, .underline_thickness = 0, .static_bitmap = 1,
-    .dsc = &px_font_24_dsc, .fallback = NULL, .user_data = NULL,
+    .dsc = &px_font_24_dsc, .fallback = &lv_font_montserrat_20, .user_data = NULL,
 };
 
 static const uint8_t px_font_32_bitmap[] = {
@@ -555,5 +555,5 @@ const lv_font_t px_font_32 = {
     .get_glyph_dsc = lv_font_get_glyph_dsc_fmt_txt, .get_glyph_bitmap = lv_font_get_bitmap_fmt_txt,
     .line_height = 36, .base_line = 0, .subpx = LV_FONT_SUBPX_NONE,
     .underline_position = 0, .underline_thickness = 0, .static_bitmap = 1,
-    .dsc = &px_font_32_dsc, .fallback = NULL, .user_data = NULL,
+    .dsc = &px_font_32_dsc, .fallback = &lv_font_montserrat_28, .user_data = NULL,
 };

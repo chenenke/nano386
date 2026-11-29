@@ -128,7 +128,12 @@ public:
   bool begin(void) {
     (void)esp_netif_init();
     (void)esp_event_loop_create_default();
-    return WiFi.start();
+    // Ethernet intentionally skipped: the Type-A USB Host (HS PHY) reserves GPIO50,
+    // which the RMII REF_CLK needs (IDF 6.1.1 ETH_ESP32_EMAC_DEFAULT_CONFIG hardcodes
+    // clock_gpio=50 on P4). Keyboard/mouse wins. WiFi comes later via the on-board
+    // ESP32-C6 (esp-hosted); the panel degrades gracefully ("no network").
+    Serial.printf("[nano] Ethernet disabled (GPIO50 shared with USB Host)\n");
+    return true;
   }
 };
 extern NanoNetwork Network;

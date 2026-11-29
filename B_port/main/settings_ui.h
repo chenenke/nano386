@@ -93,9 +93,14 @@ static void ui_flush(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
 static int16_t g_fake_x, g_fake_y;
 static int g_fake_reads = 0;
 
+// The USB mouse's cursor on the panel (no touch screen on the NANO): the virtual
+// pointer (usb_hid.h: g_vm_*) is drawn by this object and fed to LVGL below.
+static lv_obj_t* g_cursor = nullptr;
+
 static void ui_touch(lv_indev_t*, lv_indev_data_t* d) {   // M5.update() has run in touch_poll()
   static int16_t lx = 0, ly = 0;
   if (!g_panel_open) {   // (the PC's touches: LVGL runs for the side panels as well)
+    if (g_cursor && !lv_obj_has_flag(g_cursor, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(g_cursor, LV_OBJ_FLAG_HIDDEN);
     d->point.x = lx;
     d->point.y = ly;
     d->state = LV_INDEV_STATE_RELEASED;
@@ -105,6 +110,17 @@ static void ui_touch(lv_indev_t*, lv_indev_data_t* d) {   // M5.update() has run
     d->point.x = lx = g_fake_x;
     d->point.y = ly = g_fake_y;
     d->state = --g_fake_reads > 0 ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    return;
+  }
+  if (g_vm_on && M5.Touch.getCount() == 0) {   // the USB mouse drives the panel (no touch)
+    const int32_t x = g_vm_x, y = g_vm_y;     // snap both (the USB task updates them)
+    if (g_cursor) {
+      lv_obj_remove_flag(g_cursor, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_pos(g_cursor, x - 7, y - 7);
+    }
+    d->point.x = lx = x;
+    d->point.y = ly = y;
+    d->state = (g_vm_btn & 1) ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     return;
   }
   bool pressed = M5.Touch.getCount() > 0;
@@ -908,6 +924,18 @@ static void ui_setup() {
   lv_indev_set_read_cb(indev, ui_touch);
 
   lv_obj_t* scr = lv_screen_active();
+  // The USB mouse's cursor (ui_touch moves it): a small open square on the top
+  // layer (above the panel's cards), visible over light and dark backgrounds.
+  g_cursor = lv_obj_create(lv_layer_top());
+  lv_obj_set_size(g_cursor, 14, 14);
+  lv_obj_set_style_border_color(g_cursor, lv_color_hex(C_ACCENT), 0);
+  lv_obj_set_style_border_width(g_cursor, 3, 0);
+  lv_obj_set_style_bg_opa(g_cursor, LV_OPA_TRANSP, 0);
+  // NOT clickable: an clickable object on the top layer would swallow every press,
+  // and the panel's buttons underneath could never be clicked.
+  lv_obj_remove_flag(g_cursor, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(g_cursor, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(g_cursor, LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_style_bg_color(scr, lv_color_hex(C_BG), 0);
   lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
   // the title bar: name and version, and the battery on the right, like a setup program's

@@ -34,6 +34,25 @@ static QueueHandle_t g_usb_q;
 struct UsbStats { uint32_t keyboards, mice, reports, mouse_reports; };
 static UsbStats g_ustats = {};
 
+// Virtual absolute pointer for the settings panel (the NANO screen has NO touch):
+// while the panel is open, USB mouse deltas accumulate into LVGL's 1280x720
+// landscape coordinates, and ui_touch() (settings_ui.h) reports them to the panel's
+// pointer indev, drawing a cursor. This is how the panel is operated without touch.
+static volatile int32_t g_vm_x = 640, g_vm_y = 360;
+static volatile uint8_t g_vm_btn = 0, g_vm_on = 0;
+static void vmouse_move(int8_t dx, int8_t dy, uint8_t btn) {
+  if (btn & 7) {   // a held button freezes the pointer: hand jitter can not turn
+    g_vm_btn = (uint8_t)(btn & 7);   // the click into a drag, so clicks are solid
+    return;
+  }
+  g_vm_btn = 0;
+  int32_t x = g_vm_x + dx, y = g_vm_y + dy;
+  if (x < 0) x = 0; else if (x >= SCR_W) x = SCR_W - 1;
+  if (y < 0) y = 0; else if (y >= SCR_H) y = SCR_H - 1;
+  g_vm_x = x; g_vm_y = y;
+  g_vm_on = 1;
+}
+
 // One slot per HID interface, so usb_kbd_poll() can diff consecutive reports.
 static hid_host_device_handle_t g_hid_dev[USB_KBD_MAX] = {};
 static uint8_t g_hid_proto[USB_KBD_MAX] = {};
@@ -56,7 +75,8 @@ static void hid_release(int slot) {
     if (g_ustats.keyboards) --g_ustats.keyboards;
     Serial.printf("usb: keyboard unplugged\n");
   } else if (proto == HID_PROTOCOL_MOUSE) {
-    if (g_pc) input_put({1, 0, 0, 0});   // its buttons up
+    if (g_pc && !g_panel_open) input_put({1, 0, 0, 0});   // its buttons up
+    g_vm_on = 0;   // its cursor leaves the panel with it
     if (g_ustats.mice) --g_ustats.mice;
     Serial.printf("usb: mouse unplugged\n");
   }
@@ -81,7 +101,7 @@ static void hid_iface_cb(hid_host_device_handle_t h, hid_host_interface_event_t 
   const int slot = hid_slot(h, p.proto);
   if (slot < 0) return;
 
-  if (g_hid_dump < 12) {
+  if (g_hid_dump < 60) {
     ++g_hid_dump;
     Serial.printf("[nano] hid report: proto=%u sub=%u len=%u  %02x %02x %02x %02x %02x %02x %02x %02x\n",
                   p.proto, p.sub_class, (unsigned)len, data[0], data[1], data[2], data[3],
@@ -101,7 +121,9 @@ static void hid_iface_cb(hid_host_device_handle_t h, hid_host_interface_event_t 
     if (len < 3) return;
     // Boot: [buttons][dx][dy]; many wireless receivers prepend report ID 1/2.
     const uint8_t* r = (len >= 4 && (data[0] == 1 || data[0] == 2)) ? data + 1 : data;
-    if (g_pc && !g_panel_open)
+    if (g_panel_open)
+      vmouse_move((int8_t)r[1], (int8_t)r[2], r[0] & 7);   // the panel's virtual pointer
+    else if (g_pc)
       input_put({1, (int8_t)(r[0] & 7), (int8_t)r[1], (int8_t)r[2]});
     ++g_ustats.mouse_reports;
   }
@@ -182,6 +204,7 @@ static void usb_probe_task(void*) {
   if (r != ESP_OK) { vTaskDelete(nullptr); return; }
 
   int last_n = -1;
+  int stat_div = 0;
   for (;;) {
     usb_host_client_handle_events(cli, pdMS_TO_TICKS(200));
     uint8_t addrs[16] = {};
@@ -192,6 +215,12 @@ static void usb_probe_task(void*) {
       for (int i = 0; i < n; ++i) Serial.printf("%u ", addrs[i]);
       Serial.println("]");
       last_n = n;
+    }
+    if (++stat_div >= 3) {   // every ~6s: is input data actually flowing?
+      stat_div = 0;
+      Serial.printf("[nano] usb: stats kbd=%u mouse=%u reports=%u mouse_reports=%u\n",
+                    (unsigned)g_ustats.keyboards, (unsigned)g_ustats.mice,
+                    (unsigned)g_ustats.reports, (unsigned)g_ustats.mouse_reports);
     }
     vTaskDelay(pdMS_TO_TICKS(2000));
   }
@@ -278,7 +307,12 @@ static void usb_kbd_poll() {
     const uint8_t* r = rep.r;
     if (r[2] == 1) continue;   // ErrorRollOver: too many keys at once, nothing to go by
     ++g_kbd.keys;
-    if (usb_has(r, HID_SCROLL_LOCK) && !usb_has(held, HID_SCROLL_LOCK)) {   // the settings panel
+    // The panel's keys, for keyboards without a Scroll Lock (mini keyboards) and
+    // screens without touch (the NANO): Scroll Lock, Esc (to close), or Ctrl+Alt+P.
+    const bool tog = (usb_has(r, HID_SCROLL_LOCK) && !usb_has(held, HID_SCROLL_LOCK))
+                  || (g_panel_open && usb_has(r, 0x29) && !usb_has(held, 0x29))
+                  || ((r[0] & 0x11) && (r[0] & 0x44) && usb_has(r, 0x13) && !usb_has(held, 0x13));
+    if (tog) {   // the settings panel
       usb_kbd_release_all();
       memcpy(held, r, 8);
       panel_toggle();
