@@ -98,3 +98,20 @@ IDF 6.1.1 `ETH_ESP32_EMAC_DEFAULT_CONFIG()` 对 ESP32-P4 硬编码 `clock_config
 - 回滚到 A 版（无键鼠、以太网可用）：`A/release/nano_386.ino.merged.bin`。
 - 回滚到 B 稳定版：`A/release/nano386_idf_keyboard_ok.bin`（只烧 `0x10000`）。
 - B 工程完整源码仍在本机 `D:\hardware\esp32p4nano\B`；`B_port/` 为入库快照，`build/`、`managed_components/`、上游 `components/M5GFX/` 等可重建依赖不入库。
+
+## 9. 第二轮交付（2026-11-30 晚）：图标、无触摸屏的面板操作、以太网停用
+
+用户实测三问题 → 根因与修复（全部实机验证通过）：
+
+1. **SETUP 页按钮图标变方框**：B 的 `src/px_fonts.c` fallback 曾被改为 `NULL`（A 为 `montserrat_20/28`，LV_SYMBOL_* 符号靠 fallback 字体渲染）。恢复 fallback 即修。已实测恢复。
+2. **键鼠"无反应"真相**：串口抓取 75 秒收到 116 个键盘报文 + 404 个鼠标报文（`serial3.log`）——**USB 键鼠链路完全正常**。真正原因是 NANO 屏无触摸 + 键盘无 Scroll Lock，而 tab5 设计上：面板开着时键盘只进面板文本框、鼠标报文被丢弃。
+3. **虚拟鼠标（新功能）**：面板打开时把 USB 鼠标的相对位移累加成 LVGL 1280x720 绝对坐标（`usb_hid.h: vmouse_move()`），`settings_ui.h: ui_touch()` 作为 pointer indev 上报，`lv_layer_top()` 上的 14x14 青色方框光标跟随。实测可点 SETUP 页所有按钮。两个关键修复：光标对象必须去掉 `LV_OBJ_FLAG_CLICKABLE`（否则顶层层对象拦截一切点击）；鼠标按键按住期间冻结光标（防手抖变拖动，点击稳如钉）。
+4. **面板切换键**：新增 `Ctrl+Alt+P`（开关面板）与 `Esc`（面板打开时关闭），与 Scroll Lock 并存（`usb_kbd_poll()` 的 tog 条件）。Mini 键盘可用。
+5. **以太网正式停用**：`WiFi.h: NanoNetwork::begin()` 跳过 IP101 初始化（GPIO50 与 USB HS PHY 硬冲突），消除启动报错。原理图确认板上有 **ESP32-C6-MINI-1**（U1），WiFi 可后续走 esp-hosted 移植。
+6. 面板关闭后 PC 屏打字实测有效（SeaBIOS/DOS 响应）；PC 屏鼠标注入 PS/2 在 DOS 需 CTMOUSE 驱动（Tab5 原设计即如此），侧边 Power 等按钮暂不可用（side_ui 走触摸路径）。
+7. 遗留：面板上鼠标移动流畅度一般（无线接收器本身分辨率低）；键盘 Tab 在面板无导航（LVGL group 未接）；WiFi(C6) 未移植。
+
+| 新交付物 | 说明 |
+| --- | --- |
+| `A/release/nano386_idf_vmouse.bin` | 本轮稳定版（图标+虚拟鼠标+面板键+以太网停用），只烧 `0x10000` |
+| `A/release/serial_idf_vmouse_panel.log` | 面板交互实测日志（含 116 键盘/404 鼠标报文证据） |
