@@ -1171,10 +1171,15 @@ static void display_task(void*) {
 // ---- machine setup ------------------------------------------------------------------------------------------
 
 static bool sd_mount() {
-  // Nano: the card socket is powered by on-chip LDO channel 4 (not a GPIO
-  // switch like Tab5's IO expander). Arduino's SD_MMC.begin() does not turn it
-  // on by itself, so do it explicitly here (soft-fails if already enabled).
-  nano_sd_power_on();
+  // Nano: the card socket (GPIO 39-44) sits on the on-chip LDO VO4 / channel 4,
+  // not a GPIO switch like Tab5's IO expander. Arduino-ESP32 3.3.11's
+  // SD_MMC.begin() handles ch4 itself (see WiFi.h::nano_sd_power_on), so do NOT
+  // acquire the LDO here -- a pre-acquire makes begin()'s own acquire fail.
+  nano_sd_power_on();   // no-op hook; power is set up inside SD_MMC.begin()
+  // Note: with NO card in the socket the init fails with
+  //   "sdmmc_init_ocr: send_op_cond returned 0x107 (ESP_ERR_TIMEOUT)" -> that is
+  //   the expected physical response, not a driver bug (the LDO errors
+  //   "esp_ldo_acquire_channel: already in use" are the real fault, fixed above).
   // SD_MMC slot 0 on the P4's fixed pins (CLK43/CMD44/D0..D3=39..42), 4-bit HS
   if (SD_MMC.begin("/sdcard", false, false, SDMMC_FREQ_HIGHSPEED)) return true;
   if (SD_MMC.begin("/sdcard", false, false, SDMMC_FREQ_DEFAULT)) return true;

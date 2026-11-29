@@ -1,0 +1,15 @@
+--- tools/patches/SD_MMC.cpp.esp32-3.3.11.original	2026-11-29 18:51:43.649789200 +0800
++++ /c/Users/chenenke/AppData/Local/Arduino15/packages/esp32/hardware/esp32/3.3.11/libraries/SD_MMC/src/SD_MMC.cpp	2026-11-29 18:53:15.806159200 +0800
+@@ -245,7 +245,11 @@
+     .cd = SDMMC_SLOT_NO_CD,
+     .wp = SDMMC_SLOT_NO_WP,
+     .width = 4,
+-    .flags = 0,
++    // Waveshare ESP32-P4-NANO: the card's DAT/CMD pull-ups need the internal
++    // pull-ups enabled. Upstream arduino-esp32 hardcodes 0 here, which leaves
++    // the data lines floating: ACMD41 (CMD) succeeds but CMD51 send_scr and
++    // every sector read time out with 0x107. See tools/patches/.
++    .flags = SDMMC_SLOT_FLAG_INTERNAL_PULLUP,
+   };
+ #else
+   host.slot = SDMMC_HOST_SLOT_1;

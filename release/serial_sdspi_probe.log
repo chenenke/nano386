@@ -1,0 +1,17 @@
+
+[nano] SD-SPI probe start (P4 rev3.2)
+[ldo] VO4 @3300mV: ESP_OK (0x0)
+
+=== SDSPI @ 10000 kHz (SCK43/MISO39/MOSI44/CS42) ===
+  RESULT: SD.begin FAILED
+
+=== SDSPI @ 4000 kHz (SCK43/MISO39/MOSI44/CS42) ===
+  RESULT: SD.begin FAILED
+
+=== SDSPI @ 400 kHz (SCK43/MISO39/MOSI44/CS42) ===
+  RESULT: SD.begin FAILED
+
+=== SDSPI @ 20000 kHz (SCK43/MISO39/MOSI44/CS42) ===
+  RESULT: SD.begin FAILED
+
+[nano] SD-SPI probe done

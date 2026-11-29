@@ -135,15 +135,19 @@ extern NanoNetwork Network;
 // ESP-IDF 5.x/6.x compatibility: IPAddress had operator uint32_t changes; net.h
 // only calls toString(), so the shim above is sufficient.
 
-// ---- SD card power: Nano uses on-chip LDO channel 4 (no GPIO switch) ------
-// Arduino's SD_MMC.begin() does not set this up on P4. Call once before begin().
-#include <sd_pwr_ctrl_by_on_chip_ldo.h>
+// ---- SD card power: on-chip LDO channel 4 (VO4) --------------------------
+// DO NOT acquire LDO ch4 here. Arduino-ESP32 3.3.11's SD_MMC.begin() already
+// does it internally: its constructor sets _power_channel = BOARD_SDMMC_POWER_CHANNEL
+// (= 4 for esp32p4), and begin() calls ldoSdmmcPrepareAcquire(4) to release the
+// periman-owned VO4 handle, then sd_pwr_ctrl_new_on_chip_ldo(4) to take it over.
+//
+// The old hand-written acquire here ran *before* begin() and grabbed ch4 without
+// going through that hand-off, so begin()'s own acquire failed with
+//   "esp_ldo_acquire_channel: already in use by others or not adjustable"
+// and the mount fell through to "SD card: none". Verified against the Waveshare
+// BSP (bsp_sdcard_mount(): exactly one sd_pwr_ctrl_new_on_chip_ldo(4) call).
+// DSI PHY uses ch3 (2500 mV), SD uses ch4 (3300 mV) -- no real channel conflict.
 inline bool nano_sd_power_on(void) {
-  static sd_pwr_ctrl_handle_t h = nullptr;
-  if (h) return true;
-  sd_pwr_ctrl_ldo_config_t c = { .ldo_chan_id = 4 };
-  esp_err_t e = sd_pwr_ctrl_new_on_chip_ldo(&c, &h);
-  if (e != ESP_OK) { Serial.printf("[nano] SD LDO ch4 power-on failed: %d\n", e); return false; }
-  return true;
+  return true;  // handled by SD_MMC.begin(); kept as a no-op hook for the call site
 }
 

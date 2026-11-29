@@ -1,0 +1,30 @@
+
+[nano] SDMMC pull-up diagnostic (P4 rev3.2)
+[ldo] VO4 @3300mV: ESP_OK (0x0)
+
+=== SDMMC slot0: 4-bit @ 20000 kHz, INTERNAL_PULLUP=ON ===
+E (2832) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (2833) vfs_fat_sdmmc: sdmmc_card_init failed (0x107).
+  mount: ESP_ERR_TIMEOUT (0x107)
+
+=== SDMMC slot0: 4-bit @ 400 kHz, INTERNAL_PULLUP=ON ===
+E (4763) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (4763) vfs_fat_sdmmc: sdmmc_card_init failed (0x107).
+  mount: ESP_ERR_TIMEOUT (0x107)
+
+=== SDMMC slot0: 1-bit @ 20000 kHz, INTERNAL_PULLUP=ON ===
+E (6693) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (6693) vfs_fat_sdmmc: sdmmc_card_init failed (0x107).
+  mount: ESP_ERR_TIMEOUT (0x107)
+
+=== SDMMC slot0: 4-bit @ 40000 kHz, INTERNAL_PULLUP=ON ===
+E (8623) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (8623) vfs_fat_sdmmc: sdmmc_card_init failed (0x107).
+  mount: ESP_ERR_TIMEOUT (0x107)
+
+=== SDMMC slot0: 4-bit @ 20000 kHz, INTERNAL_PULLUP=OFF ===
+E (10553) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (10553) vfs_fat_sdmmc: sdmmc_card_init failed (0x107).
+  mount: ESP_ERR_TIMEOUT (0x107)
+
+[nano] SDMMC diagnostic done

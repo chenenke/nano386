@@ -150,6 +150,7 @@ static void usb_open(uint8_t addr) {
 
 static void usb_client_event(const usb_host_client_event_msg_t* m, void*) {
   if (m->event == USB_HOST_CLIENT_EVENT_NEW_DEV) {
+    Serial.printf("[nano] usb: NEW_DEV addr=%d\n", (int)m->new_dev.address);
     if (g_usb_new_n < (int)sizeof(g_usb_new)) g_usb_new[g_usb_new_n++] = m->new_dev.address;
   } else if (m->event == USB_HOST_CLIENT_EVENT_DEV_GONE) {
     for (UsbKbd& k : g_usbk)
@@ -162,7 +163,9 @@ static void usb_client_task(void*) {
   cc.is_synchronous = false;
   cc.max_num_event_msg = 8;
   cc.async.client_event_callback = usb_client_event;
-  if (usb_host_client_register(&cc, &g_usb_client) != ESP_OK) { vTaskDelete(nullptr); return; }
+  esp_err_t e = usb_host_client_register(&cc, &g_usb_client);
+  Serial.printf("[nano] usb: client_register=%d\n", (int)e);
+  if (e != ESP_OK) { vTaskDelete(nullptr); return; }
   for (;;) {
     usb_host_client_handle_events(g_usb_client, pdMS_TO_TICKS(50));
     while (g_usb_new_n) usb_open(g_usb_new[--g_usb_new_n]);
@@ -195,25 +198,42 @@ static void usb_client_task(void*) {
 }
 
 static void usb_lib_task(void*) {
+  // The ESP32-P4 has TWO USB peripherals (HS + FS OTG). Leaving peripheral_map
+  // at 0 selects only the default root port, but the Nano's Type-A connector is
+  // wired to the other one -- with the default, usb_host_install() succeeds yet
+  // no device ever appears (0 keyboards, 0 mice). The verified Waveshare Nano
+  // BSP (bsp_usb_host_start) enables BOTH root ports: BIT(0) | BIT(1).
   usb_host_config_t hc = {};
+  hc.skip_phy_setup = false;
   hc.intr_flags = ESP_INTR_FLAG_LEVEL1;
-  if (usb_host_install(&hc) != ESP_OK) {
+  hc.peripheral_map = BIT(0) | BIT(1);
+  esp_err_t e = usb_host_install(&hc);
+  Serial.printf("[nano] usb_host_install: %d (peripheral_map=0x%x)\n", (int)e, hc.peripheral_map);
+  if (e != ESP_OK) {
     Serial.println("usb: host library failed to start");
     vTaskDelete(nullptr);
     return;
   }
   xTaskCreatePinnedToCore(usb_client_task, "usb_kbd", 4096, nullptr, 3, nullptr, 0);
   for (;;) {
-    uint32_t flags;
+    uint32_t flags = 0;
     usb_host_lib_handle_events(portMAX_DELAY, &flags);
+    // Required by the USB Host Library's startup sequence: with no clients
+    // registered yet the library waits for all devices to be freed before it
+    // will enumerate anything. The upstream tab5 code omitted this; the
+    // verified Waveshare BSP (usb_lib_task) does exactly the following.
+    if (flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) {
+      usb_host_device_free_all();
+    }
   }
 }
 
 static void usb_kbd_setup() {
   g_usb_q = xQueueCreate(32, sizeof(UsbReport));
-  xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
-  M5.Power.setExtOutput(true, m5::ext_port_mask_t::ext_USB);   // 5 V on the USB-A port (off after power-up)
-  xSemaphoreGive(g_i2c_lock);
+  // Nano has fixed USB-A 5 V (no IO expander). The Tab5 line below used
+  // M5.Power.setExtOutput(true, ext_USB) over I2C; on the Nano that shim is a
+  // no-op, and taking g_i2c_lock here only risks blocking on the shared bus.
+  // Power is always on, so nothing to enable.
   xTaskCreatePinnedToCore(usb_lib_task, "usb_host", 4096, nullptr, 4, nullptr, 0);
 }
 
