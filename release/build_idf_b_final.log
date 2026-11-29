@@ -1,0 +1,216 @@
+ninja: Entering directory `D:\hardware\esp32p4nano\B\build'
+[1/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/diskio/diskio_rawflash.c.obj
+[2/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/diskio/diskio.c.obj
+[3/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/diskio/diskio_wl.c.obj
+[4/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/diskio/diskio_bdl.c.obj
+[5/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/src/ffunicode.c.obj
+[6/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/port/freertos/ffsystem.c.obj
+[7/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/src/ff.c.obj
+[8/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/diskio/diskio_sdmmc.c.obj
+[9/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/vfs/vfs_fat.c.obj
+[10/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/vfs/vfs_fat_sdmmc.c.obj
+[11/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/vfs/vfs_fat_spiflash.c.obj
+[12/27] Building C object esp-idf/fatfs/CMakeFiles/__idf_fatfs.dir/vfs/vfs_fat_bdl.c.obj
+[13/27] Linking C static library esp-idf\fatfs\libfatfs.a
+[14/27] Building CXX object esp-idf/arduino_compat/CMakeFiles/__idf_arduino_compat.dir/SD_MMC.cpp.obj
+[15/27] Linking C static library esp-idf\arduino_compat\libarduino_compat.a
+[16/27] Building C object esp-idf/waveshare__esp32_p4_platform/CMakeFiles/__idf_waveshare__esp32_p4_platform.dir/esp32_p4_platform.c.obj
+[17/27] Linking C static library esp-idf\waveshare__esp32_p4_platform\libwaveshare__esp32_p4_platform.a
+[18/27] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/src/t386_ide.c.obj
+[19/27] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\hardware\esp32p4nano\B\build\bootloader && C:\Espressif\tools\python\v6.1.1\venv\Scripts\python.exe C:/esp/v6.1.1/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x2000 D:/hardware/esp32p4nano/B/build/bootloader/bootloader.bin"
+
+Bootloader binary size 0x54c0 bytes. 0xb40 bytes (12%) free.
+
+
+[20/27] No install step for 'bootloader'
+[21/27] Completed 'bootloader'
+[22/27] Building CXX object esp-idf/main/CMakeFiles/__idf_main.dir/nano_386.ino.cpp.obj
+In file included from D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:27:
+D:/hardware/esp32p4nano/B/main/M5Unified.h: In member function 'bool NanoSpeaker::begin()':
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_clk_config_t::clk_src' [-Wmissing-field-initializers]
+  324 |     i2s_std_config_t sc = {0};
+      |                             ^
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_clk_config_t::ext_clk_freq_hz' [-Wmissing-field-initializers]
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_clk_config_t::mclk_multiple' [-Wmissing-field-initializers]
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_clk_config_t::bclk_div' [-Wmissing-field-initializers]
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_config_t::slot_cfg' [-Wmissing-field-initializers]
+D:/hardware/esp32p4nano/B/main/M5Unified.h:324:29: warning: missing initializer for member 'i2s_std_config_t::gpio_cfg' [-Wmissing-field-initializers]
+D:/hardware/esp32p4nano/B/main/M5Unified.h:330:53: warning: missing initializer for member 'i2s_std_gpio_config_t::invert_flags' [-Wmissing-field-initializers]
+  330 |                     .din = (gpio_num_t)NANO_I2S_DIN };
+      |                                                     ^
+In file included from D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:256:
+D:/hardware/esp32p4nano/B/main/settings_ui.h: In function 'void ui_style_dropdown(lv_obj_t*)':
+D:/hardware/esp32p4nano/B/main/settings_ui.h:691:70: warning: bitwise operation between different enumeration types 'lv_part_t' and 'lv_state_t' [-Wdeprecated-enum-enum-conversion]
+  691 |   lv_obj_set_style_bg_color(l, lv_color_hex(C_BAR), LV_PART_SELECTED | LV_STATE_CHECKED);
+      |                                                     ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~
+D:/hardware/esp32p4nano/B/main/settings_ui.h:692:74: warning: bitwise operation between different enumeration types 'lv_part_t' and 'lv_state_t' [-Wdeprecated-enum-enum-conversion]
+  692 |   lv_obj_set_style_text_color(l, lv_color_hex(C_BLACK), LV_PART_SELECTED | LV_STATE_CHECKED);
+      |                                                         ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino: In function 'void redraw43(int, int)':
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:354:24: warning: suggest parentheses around '+' in operand of '&' [-Wparentheses]
+  354 |   const int ox = OUT_X + (OUT_W - (int)(pw * sx)) / 2 & ~7, oy = (OUT_H - (int)(ph * sy)) / 2 & ~7;
+      |                  ~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino: In function 'void show_native(const T386Native&)':
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:433:24: warning: suggest parentheses around '+' in operand of '&' [-Wparentheses]
+  433 |   const int ox = OUT_X + (OUT_W - sw) / 2 & ~7, oy = (OUT_H - sh) / 2 & ~7;   // landscape
+      |                  ~~~~~~^~~~~~~~~~~~~~~~~~
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino: In function 'void print_stats()':
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:562:17: warning: format '%u' expects argument of type 'unsigned int', but argument 16 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  562 |   Serial.printf("tab5-pc %s | %.2f M instr/s | %.1f fps drawn, %.1f unchanged (check %.1f ms), redraw %.1f ms "
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  563 |                 "(compare + PPA %.1f ms, %.1f of %d bands%s) | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  564 |                 "sound %s%s, peak %u, %u blocks, %u underruns, mix <= %.1f ms | backlight %u | keyboard %s, %u keys | taps %u + %u right | psram free %u | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  565 |                 "internal free %u (lowest %u, largest block %u)\n",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  572 |                 g_astats.on ? "on" : "off", g_audio_quiet ? " (silenced)" : "", (unsigned)g_astats.peak, g_astats.blocks, g_astats.underruns, g_astats.mix_max_us / 1000.0, (unsigned)g_side_bri,
+      |                                                                                                          ~~~~~~~~~~~~~~~
+      |                                                                                                                   |
+      |                                                                                                                   uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:562:17: warning: format '%u' expects argument of type 'unsigned int', but argument 17 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  562 |   Serial.printf("tab5-pc %s | %.2f M instr/s | %.1f fps drawn, %.1f unchanged (check %.1f ms), redraw %.1f ms "
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  563 |                 "(compare + PPA %.1f ms, %.1f of %d bands%s) | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  564 |                 "sound %s%s, peak %u, %u blocks, %u underruns, mix <= %.1f ms | backlight %u | keyboard %s, %u keys | taps %u + %u right | psram free %u | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  565 |                 "internal free %u (lowest %u, largest block %u)\n",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  572 |                 g_astats.on ? "on" : "off", g_audio_quiet ? " (silenced)" : "", (unsigned)g_astats.peak, g_astats.blocks, g_astats.underruns, g_astats.mix_max_us / 1000.0, (unsigned)g_side_bri,
+      |                                                                                                                           ~~~~~~~~~~~~~~~~~~
+      |                                                                                                                                    |
+      |                                                                                                                                    uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:562:17: warning: format '%u' expects argument of type 'unsigned int', but argument 21 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  562 |   Serial.printf("tab5-pc %s | %.2f M instr/s | %.1f fps drawn, %.1f unchanged (check %.1f ms), redraw %.1f ms "
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  563 |                 "(compare + PPA %.1f ms, %.1f of %d bands%s) | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  564 |                 "sound %s%s, peak %u, %u blocks, %u underruns, mix <= %.1f ms | backlight %u | keyboard %s, %u keys | taps %u + %u right | psram free %u | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  565 |                 "internal free %u (lowest %u, largest block %u)\n",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  573 |                 g_kbd.present ? "yes" : "no", g_kbd.keys,
+      |                                               ~~~~~~~~~~
+      |                                                     |
+      |                                                     uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:562:17: warning: format '%u' expects argument of type 'unsigned int', but argument 22 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  562 |   Serial.printf("tab5-pc %s | %.2f M instr/s | %.1f fps drawn, %.1f unchanged (check %.1f ms), redraw %.1f ms "
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  563 |                 "(compare + PPA %.1f ms, %.1f of %d bands%s) | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  564 |                 "sound %s%s, peak %u, %u blocks, %u underruns, mix <= %.1f ms | backlight %u | keyboard %s, %u keys | taps %u + %u right | psram free %u | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  565 |                 "internal free %u (lowest %u, largest block %u)\n",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  574 |                 g_tp.taps, g_tp.right_taps,
+      |                 ~~~~~~~~~
+      |                      |
+      |                      uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:562:17: warning: format '%u' expects argument of type 'unsigned int', but argument 23 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  562 |   Serial.printf("tab5-pc %s | %.2f M instr/s | %.1f fps drawn, %.1f unchanged (check %.1f ms), redraw %.1f ms "
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  563 |                 "(compare + PPA %.1f ms, %.1f of %d bands%s) | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  564 |                 "sound %s%s, peak %u, %u blocks, %u underruns, mix <= %.1f ms | backlight %u | keyboard %s, %u keys | taps %u + %u right | psram free %u | "
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  565 |                 "internal free %u (lowest %u, largest block %u)\n",
+      |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......
+  574 |                 g_tp.taps, g_tp.right_taps,
+      |                            ~~~~~~~~~~~~~~~
+      |                                 |
+      |                                 uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:584:17: warning: format '%u' expects argument of type 'unsigned int', but argument 5 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  584 |   Serial.printf("battery | %s (%d mV) | usb: %u keyboards, %u reports; %u mice, %u reports\n", batt, g_batt.mv,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  585 |                 g_ustats.keyboards, g_ustats.reports, g_ustats.mice, g_ustats.mouse_reports);
+      |                 ~~~~~~~~~~~~~~~~~~
+      |                          |
+      |                          uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:584:17: warning: format '%u' expects argument of type 'unsigned int', but argument 6 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  584 |   Serial.printf("battery | %s (%d mV) | usb: %u keyboards, %u reports; %u mice, %u reports\n", batt, g_batt.mv,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  585 |                 g_ustats.keyboards, g_ustats.reports, g_ustats.mice, g_ustats.mouse_reports);
+      |                                     ~~~~~~~~~~~~~~~~
+      |                                              |
+      |                                              uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:584:17: warning: format '%u' expects argument of type 'unsigned int', but argument 7 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  584 |   Serial.printf("battery | %s (%d mV) | usb: %u keyboards, %u reports; %u mice, %u reports\n", batt, g_batt.mv,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  585 |                 g_ustats.keyboards, g_ustats.reports, g_ustats.mice, g_ustats.mouse_reports);
+      |                                                       ~~~~~~~~~~~~~
+      |                                                                |
+      |                                                                uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:584:17: warning: format '%u' expects argument of type 'unsigned int', but argument 8 has type 'uint32_t' {aka 'long unsigned int'} [-Wformat=]
+  584 |   Serial.printf("battery | %s (%d mV) | usb: %u keyboards, %u reports; %u mice, %u reports\n", batt, g_batt.mv,
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  585 |                 g_ustats.keyboards, g_ustats.reports, g_ustats.mice, g_ustats.mouse_reports);
+      |                                                                      ~~~~~~~~~~~~~~~~~~~~~~
+      |                                                                               |
+      |                                                                               uint32_t {aka long unsigned int}
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino: In function 'void loop()':
+D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:1450:7: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+ 1450 |       g_reset_count++;
+      |       ^~~~~~~~~~~~~
+In file included from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/unicode.h:39,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/text_encoding:46,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/locale_classes.h:46,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/ios_base.h:43,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/ios:46,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/ostream.h:43,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/unique_ptr.h:43,
+                 from C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/memory:80,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/lgfx/internal/memory.h:13,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/lgfx/utility/result.hpp:35,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/lgfx/v1/platforms/esp32/common.hpp:22,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/lgfx/v1/platforms/common.hpp:22,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/lgfx/v1/platforms/device.hpp:20,
+                 from D:/hardware/esp32p4nano/B/components/M5GFX/src/M5GFX.h:47,
+                 from D:/hardware/esp32p4nano/B/main/M5Unified.h:19:
+In function 'constexpr void std::__final_insertion_sort(_RandomAccessIterator, _RandomAccessIterator, _Compare) [with _RandomAccessIterator = String*; _Compare = __gnu_cxx::__ops::_Iter_comp_iter<fd_find_isos()::<lambda(const String&, const String&)> >]',
+    inlined from 'constexpr void std::__sort(_RandomAccessIterator, _RandomAccessIterator, _Compare) [with _RandomAccessIterator = String*; _Compare = __gnu_cxx::__ops::_Iter_comp_iter<fd_find_isos()::<lambda(const String&, const String&)> >]' at C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/stl_algo.h:1909:31,
+    inlined from 'constexpr void std::sort(_RAIter, _RAIter, _Compare) [with _RAIter = String*; _Compare = fd_find_isos()::<lambda(const String&, const String&)>]' at C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/stl_algo.h:4874:18,
+    inlined from 'void fd_find_isos()' at D:/hardware/esp32p4nano/B/main/fd_install.h:289:12:
+C:/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/c++/15.2.0/bits/stl_algo.h:1818:32: warning: array subscript 16 is outside array bounds of 'String [8]' [-Warray-bounds=]
+ 1818 |           std::__insertion_sort(__first, __first + int(_S_threshold), __comp);
+      |           ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from D:\hardware\esp32p4nano\A\firmware\nano_386\nano_386.ino:247:
+D:/hardware/esp32p4nano/B/main/fd_install.h: In function 'void fd_find_isos()':
+D:/hardware/esp32p4nano/B/main/fd_install.h:67:15: note: at offset 256 into object 'g_fd_isos' of size 128
+   67 | static String g_fd_isos[FD_MAX_ISOS];
+      |               ^~~~~~~~~
+[23/27] Linking C static library esp-idf\main\libmain.a
+[24/27] Generating esp-idf/esp_system/ld/sections.ld
+NOTE: C:/esp/v6.1.1/esp-idf/components/bootloader/Kconfig.projbuild:383: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bootloader/Kconfig.projbuild:423: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bt/common/Kconfig.in:180: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bt/host/bluedroid/Kconfig.in:75: Choice symbol BT_ENC_KEY_SIZE_CTRL_STD (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bt/host/bluedroid/Kconfig.in:81: Choice symbol BT_ENC_KEY_SIZE_CTRL_VSC (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bt/host/bluedroid/Kconfig.in:88: Choice symbol BT_ENC_KEY_SIZE_CTRL_NONE (member of BT_ENC_KEY_SIZE_CTRL_ENABLED choice) is defined with a warning, which has no effect for choice symbols.
+NOTE: C:/esp/v6.1.1/esp-idf/components/bt/host/nimble/Kconfig.in:1124: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/esp_hw_support\./lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/esp_mm/Kconfig:20: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+NOTE: C:/esp/v6.1.1/esp-idf/components/openthread/Kconfig:106: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+Skipping linker fragment parsing, fragment files unchanged
+
+[25/27] Linking CXX executable nano386_idf.elf
+[26/27] Generating binary image from built executable
+esptool v5.6.0
+
+Creating ESP32-P4 image...
+
+Merged 3 ELF sections.
+
+Successfully created ESP32-P4 image.
+
+Generated D:/hardware/esp32p4nano/B/build/nano386_idf.bin
+[27/27] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\hardware\esp32p4nano\B\build && C:\Espressif\tools\python\v6.1.1\venv\Scripts\python.exe C:/esp/v6.1.1/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app D:/hardware/esp32p4nano/B/build/partition_table/partition-table.bin D:/hardware/esp32p4nano/B/build/nano386_idf.bin"
+nano386_idf.bin binary size 0x3d28e0 bytes. Smallest app partition is 0x800000 bytes. 0x42d720 bytes (52%) free.
+

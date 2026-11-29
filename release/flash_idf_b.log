@@ -1,0 +1,142 @@
+esptool v5.6.0
+WARNING: Deprecated: Command 'write_flash' is deprecated. Use 'write-flash' instead.
+Serial port COM6:
+Connecting....
+Connected to ESP32-P4 on COM6:
+Chip type:          ESP32-P4 (revision v3.2)
+Features:           Dual Core + LP Core, 400MHz
+Crystal frequency:  40MHz
+MAC:                e8:f6:0a:e8:52:6e
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+Changing baud rate to 460800...
+Changed.
+
+Configuring flash size...
+
+Writing 'D:\hardware\esp32p4nano\B\build\bootloader\bootloader.bin' at 0x00002000...
+SHA digest in image updated.
+Flash will be erased from 0x00002000 to 0x00007fff...
+Compressed 21696 bytes to 13852...
+Writing at 0x000074c0 ============================== 100.0% 13.53kB/13.53kB [0s] 
+Wrote 21696 bytes (13852 compressed) at 0x00002000 in 0.6 seconds (286.7 kbit/s).
+Verifying written data...
+Hash of data verified.
+
+Writing 'D:\hardware\esp32p4nano\B\build\partition_table\partition-table.bin' at 0x00008000...
+Flash will be erased from 0x00008000 to 0x00008fff...
+Compressed 3072 bytes to 105...
+Writing at 0x00008c00 ============================== 100.0% 105B/105B [0s] 
+Wrote 3072 bytes (105 compressed) at 0x00008000 in 0.0 seconds (2457.5 kbit/s).
+Verifying written data...
+Hash of data verified.
+
+Writing 'D:\hardware\esp32p4nano\B\build\nano386_idf.bin' at 0x00010000...
+Flash will be erased from 0x00010000 to 0x003e2fff...
+Compressed 4008160 bytes to 1615246...
+Writing at 0x0001ad74                                  1.0% 16.00kB/1.54MB [0s] 
+Writing at 0x00029c4f >                                2.0% 32.00kB/1.54MB [0s] 
+Writing at 0x00036f28 >                                3.0% 48.00kB/1.54MB [1s] 
+Writing at 0x000571e4 =                                4.1% 64.00kB/1.54MB [1s] 
+Writing at 0x000744f8 =>                               5.1% 80.00kB/1.54MB [2s] 
+Writing at 0x000a00f2 =>                               6.1% 96.00kB/1.54MB [3s] 
+Writing at 0x00174307 ==                               7.1% 112.00kB/1.54MB [5s] 
+Writing at 0x00183758 ==                               8.1% 128.00kB/1.54MB [11s] 
+Writing at 0x0018a0d3 ==>                              9.1% 144.00kB/1.54MB [11s] 
+Writing at 0x00191b5f ===                             10.1% 160.00kB/1.54MB [11s] 
+Writing at 0x00198c99 ===                             11.2% 176.00kB/1.54MB [12s] 
+Writing at 0x001a0e13 ===>                            12.2% 192.00kB/1.54MB [12s] 
+Writing at 0x001aa2e3 ===>                            13.2% 208.00kB/1.54MB [12s] 
+Writing at 0x001b56ff ====                            14.2% 224.00kB/1.54MB [13s] 
+Writing at 0x001baaaa ====>                           15.2% 240.00kB/1.54MB [13s] 
+Writing at 0x001bf883 ====>                           16.2% 256.00kB/1.54MB [14s] 
+Writing at 0x001c4923 =====                           17.2% 272.00kB/1.54MB [14s] 
+Writing at 0x001caebd =====                           18.3% 288.00kB/1.54MB [14s] 
+Writing at 0x001d1cc7 =====>                          19.3% 304.00kB/1.54MB [15s] 
+Writing at 0x001d7ed1 ======                          20.3% 320.00kB/1.54MB [15s] 
+Writing at 0x001ddb1a ======                          21.3% 336.00kB/1.54MB [15s] 
+Writing at 0x001e3bb4 ======>                         22.3% 352.00kB/1.54MB [16s] 
+Writing at 0x001ea02f ======>                         23.3% 368.00kB/1.54MB [16s] 
+Writing at 0x001f0570 =======                         24.3% 384.00kB/1.54MB [17s] 
+Writing at 0x001f5f7b =======>                        25.4% 400.00kB/1.54MB [17s] 
+Writing at 0x001fbeed =======>                        26.4% 416.00kB/1.54MB [17s] 
+Writing at 0x002021ec ========                        27.4% 432.00kB/1.54MB [18s] 
+Writing at 0x00208636 ========>                       28.4% 448.00kB/1.54MB [18s] 
+Writing at 0x0020e2be ========>                       29.4% 464.00kB/1.54MB [18s] 
+Writing at 0x002143d6 =========                       30.4% 480.00kB/1.54MB [19s] 
+Writing at 0x00219df2 =========                       31.4% 496.00kB/1.54MB [19s] 
+Writing at 0x0021fdb2 =========>                      32.5% 512.00kB/1.54MB [20s] 
+Writing at 0x00226545 ==========                      33.5% 528.00kB/1.54MB [20s] 
+Writing at 0x0022cb67 ==========                      34.5% 544.00kB/1.54MB [20s] 
+Writing at 0x00232bdf ==========>                     35.5% 560.00kB/1.54MB [21s] 
+Writing at 0x002388dd ==========>                     36.5% 576.00kB/1.54MB [21s] 
+Writing at 0x0023e564 ===========                     37.5% 592.00kB/1.54MB [21s] 
+Writing at 0x00247bca ===========>                    38.5% 608.00kB/1.54MB [22s] 
+Writing at 0x00251926 ===========>                    39.6% 624.00kB/1.54MB [22s] 
+Writing at 0x0025b008 ============                    40.6% 640.00kB/1.54MB [23s] 
+Writing at 0x0026aef0 ============                    41.6% 656.00kB/1.54MB [23s] 
+Writing at 0x0027577d ============>                   42.6% 672.00kB/1.54MB [23s] 
+Writing at 0x002826a1 =============                   43.6% 688.00kB/1.54MB [24s] 
+Writing at 0x0028e58f =============                   44.6% 704.00kB/1.54MB [24s] 
+Writing at 0x0029c778 =============>                  45.6% 720.00kB/1.54MB [25s] 
+Writing at 0x002a9f2a =============>                  46.7% 736.00kB/1.54MB [25s] 
+Writing at 0x002af7ae ==============                  47.7% 752.00kB/1.54MB [25s] 
+Writing at 0x002b544f ==============>                 48.7% 768.00kB/1.54MB [26s] 
+Writing at 0x002bab2c ==============>                 49.7% 784.00kB/1.54MB [26s] 
+Writing at 0x002bfe4b ===============                 50.7% 800.00kB/1.54MB [26s] 
+Writing at 0x002c5465 ===============>                51.7% 816.00kB/1.54MB [27s] 
+Writing at 0x002cc40b ===============>                52.7% 832.00kB/1.54MB [27s] 
+Writing at 0x002d3453 ================                53.8% 848.00kB/1.54MB [28s] 
+Writing at 0x002d9080 ================                54.8% 864.00kB/1.54MB [28s] 
+Writing at 0x002deafd ================>               55.8% 880.00kB/1.54MB [28s] 
+Writing at 0x002e5633 =================               56.8% 896.00kB/1.54MB [29s] 
+Writing at 0x002ec0fc =================               57.8% 912.00kB/1.54MB [29s] 
+Writing at 0x002f2c29 =================>              58.8% 928.00kB/1.54MB [29s] 
+Writing at 0x002f8e8b =================>              59.8% 944.00kB/1.54MB [30s] 
+Writing at 0x002feae8 ==================              60.9% 960.00kB/1.54MB [30s] 
+Writing at 0x00303c58 ==================>             61.9% 976.00kB/1.54MB [31s] 
+Writing at 0x0030939f ==================>             62.9% 992.00kB/1.54MB [31s] 
+Writing at 0x0030ec3d ===================             63.9% 1008.00kB/1.54MB [31s] 
+Writing at 0x003157f5 ===================             64.9% 1.00MB/1.54MB [32s] 
+Writing at 0x0031ab1a ===================>            65.9% 1.02MB/1.54MB [32s] 
+Writing at 0x003200bc ====================            66.9% 1.03MB/1.54MB [32s] 
+Writing at 0x00325642 ====================            68.0% 1.05MB/1.54MB [33s] 
+Writing at 0x0032a6e8 ====================>           69.0% 1.06MB/1.54MB [33s] 
+Writing at 0x0032f58a ====================>           70.0% 1.08MB/1.54MB [34s] 
+Writing at 0x003347c8 =====================           71.0% 1.09MB/1.54MB [34s] 
+Writing at 0x00339faf =====================>          72.0% 1.11MB/1.54MB [34s] 
+Writing at 0x0033fb74 =====================>          73.0% 1.12MB/1.54MB [35s] 
+Writing at 0x00345509 ======================          74.0% 1.14MB/1.54MB [35s] 
+Writing at 0x0034b1c9 ======================>         75.1% 1.16MB/1.54MB [35s] 
+Writing at 0x00351089 ======================>         76.1% 1.17MB/1.54MB [36s] 
+Writing at 0x00357c90 =======================         77.1% 1.19MB/1.54MB [36s] 
+Writing at 0x0035f311 =======================         78.1% 1.20MB/1.54MB [37s] 
+Writing at 0x003659a8 =======================>        79.1% 1.22MB/1.54MB [37s] 
+Writing at 0x0036b490 ========================        80.1% 1.23MB/1.54MB [37s] 
+Writing at 0x00371502 ========================        81.1% 1.25MB/1.54MB [38s] 
+Writing at 0x00376fca ========================>       82.2% 1.27MB/1.54MB [38s] 
+Writing at 0x0037c6d2 ========================>       83.2% 1.28MB/1.54MB [39s] 
+Writing at 0x00382526 =========================       84.2% 1.30MB/1.54MB [39s] 
+Writing at 0x00388b82 =========================>      85.2% 1.31MB/1.54MB [39s] 
+Writing at 0x0038e88a =========================>      86.2% 1.33MB/1.54MB [40s] 
+Writing at 0x00393d3d ==========================      87.2% 1.34MB/1.54MB [40s] 
+Writing at 0x00399842 ==========================      88.2% 1.36MB/1.54MB [40s] 
+Writing at 0x0039f7e8 ==========================>     89.3% 1.38MB/1.54MB [41s] 
+Writing at 0x003a54a3 ===========================     90.3% 1.39MB/1.54MB [41s] 
+Writing at 0x003ab02f ===========================     91.3% 1.41MB/1.54MB [42s] 
+Writing at 0x003b0ae5 ===========================>    92.3% 1.42MB/1.54MB [42s] 
+Writing at 0x003b76c7 ===========================>    93.3% 1.44MB/1.54MB [42s] 
+Writing at 0x003bd518 ============================    94.3% 1.45MB/1.54MB [43s] 
+Writing at 0x003c334f ============================>   95.3% 1.47MB/1.54MB [43s] 
+Writing at 0x003c9aae ============================>   96.4% 1.48MB/1.54MB [43s] 
+Writing at 0x003d013f =============================   97.4% 1.50MB/1.54MB [44s] 
+Writing at 0x003d6b1d =============================>  98.4% 1.52MB/1.54MB [44s] 
+Writing at 0x003dcbc5 =============================>  99.4% 1.53MB/1.54MB [45s] 
+Writing at 0x003e28e0 ============================== 100.0% 1.54MB/1.54MB [45s] 
+Wrote 4008160 bytes (1615246 compressed) at 0x00010000 in 45.4 seconds (706.2 kbit/s).
+Verifying written data...
+Hash of data verified.
+
+Hard resetting via RTS pin...

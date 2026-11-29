@@ -1,0 +1,242 @@
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x10f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x10b4
+load:0x4ffab2c0,len:0xe5c
+load:0x4ffadfc0,len:0x355c
+entry 0x4ffab2c0
+I (582) hex_psram: vendor id    : 0x0d (AP)
+I (582) hex_psram: Latency      : 0x01 (Fixed)
+I (582) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (583) hex_psram: dev id       : 0x03 (generation 4)
+I (588) hex_psram: density      : 0x07 (256 Mbit)
+I (592) hex_psram: good-die     : 0x06 (Pass)
+I (596) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (601) hex_psram: BurstType    : 0x00 ( Wrap)
+I (605) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (609) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (614) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (619) hex_psram: DriveStrength: 0x00 (1/1)
+I (623) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+I (867) mmu_psram: .rodata xip on psram
+I (962) mmu_psram: .text xip on psram
+I (964) hex_psram: psram CS IO is dedicated
+I (964) cpu_start: Multicore app
+I (1355) esp_psram: SPI SRAM memory test OK
+I (1365) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (1365) cpu_start: Pro cpu start user code
+I (1365) cpu_start: cpu freq: 400000000 Hz
+I (1367) app_init: Application information:
+I (1371) app_init: Project name:     nano386_idf
+I (1375) app_init: App version:      1
+I (1379) app_init: Compile time:     Nov 30 2026 00:53:44
+I (1384) app_init: ELF file SHA256:  762a6b69b...
+I (1388) app_init: ESP-IDF:          v6.1.1
+I (1392) efuse_init: Min chip rev:     v3.0
+I (1396) efuse_init: Max chip rev:     v3.99 
+I (1400) efuse_init: Chip rev:         v3.2
+I (1404) heap_init: Initializing. RAM available for dynamic allocation:
+I (1411) heap_init: At 4FF8A240 len 00030D80 (195 KiB): RETENT_RAM
+I (1416) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1422) heap_init: At 501080E0 len 00000020 (0 KiB): RTCRAM
+I (1427) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM
+I (1433) heap_init: At 30100278 len 00001D88 (7 KiB): SPM
+I (1438) esp_psram: Adding pool of 28864K of PSRAM memory to heap allocator
+I (1444) esp_psram: Adding pool of 42K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1456) esp_psram: Adding pool of 60K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1467) spi_flash: detected chip: gd
+I (1470) spi_flash: flash io: qio
+I (1473) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1480) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1487) sleep_clock: System sleep clock ICG setting initialization
+I (1493) main_task: Started on CPU0
+I (1496) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1504) main_task: Calling app_main()
+
+[nano386] ESP-IDF 6.1.1 build, starting application
+W (1593) dsi_hal: DPI clock adjusted from 76.00 MHz to 80.00 MHz, compensated hfp=86, compensated htotal=922
+W (1759) gpio: conflict found for GPIO[53]
+[nano] M5 shim ready: panel 800x1280, DSI 2-lane, I2C 7/8
+speaker: codec set up again
+clock: not set (serial: clock YYYY-MM-DD HH:MM:SS, in UTC)
+
+Tab5 PC 1.8.0 (reset reason 1, wakeup cause 0)
+W (1826) gpio: conflict found for GPIO[7]
+W (1829) gpio: conflict found for GPIO[8]
+[nano] usb_host_install: 0 (peripheral_map=0x3)
+[nano] hid_host_install: 0
+E (2233) lcd.dsi: esp_lcd_dpi_panel_get_frame_buffer(429): invalid frame buffer number
+[nano] hid: device proto=1 sub=1 addr=1 iface=0
+[nano] usb: HID keyboard addr=1 iface=0 connected
+[nano] hid: device proto=2 sub=1 addr=1 iface=1
+[nano] usb: HID mouse addr=1 iface=1 connected
+status: Tab5 PC | Starting...
+I (2290) SD_MMC: LDO ch4: ESP_OK
+I (2300) SD_HOST: src_freq_hz: 160000000
+SD card: 29832 MB
+config: defaults (no /sdcard/tiny386.ini)
+cd: drive cdc, /sdcard/cda.iso
+pc: 16384 KB RAM, 2048 KB video, 486 | hda - | hdb - | hdc /sdcard/cda.iso | hdd - | fda - | fdb -
+ne2000: use null
+E (2907) system_api: 0 mac type is incorrect (not found)
+E (2908) esp.emac.gpio: emac_esp_iomux_init(89): GPIO 50 is already reserved
+E (2909) esp.emac.gpio: emac_esp_iomux_rmii_clk_input(204): invalid RMII CLK input GPIO number
+E (2917) esp.emac: emac_esp_config_data_interface(931): invalid EMAC RMII clock input GPIO
+E (2925) esp.emac: esp_eth_mac_new_esp32(1213): config emac interface failed
+E (2932) esp_eth: esp_eth_driver_install(209): can't set eth->mac or eth->phy to null
+net: lwIP did not start: the PC has no network
+VBE modes up to 1024 x 768 (PSRAM free 5760116)
+cdc: /sdcard/cda.iso, raw access
+rom bios.bin: built in, 131072 bytes
+rom vgabios.bin: built in, 39424 bytes
+start: DMA-capable internal RAM 117115 free before Wi-Fi
+wifi: not started: 117115 bytes of DMA-capable internal RAM free, it needs 130000
+settings open
+jit: no memory, not used
+SeaBIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142616-runnervm0hi8g)
+BUILD: gcc: (Ubuntu 15.2.0-16ubuntu1) 15.2.0 binutils: (GNU Binutils for Ubuntu) 2.46
+Unable to unlock ram - bridge not found
+RamSize: 0x01000000 [cmos]
+Relocating init from 0x000e8100 to 0x00fb4f60 (size 45056)
+=== PCI bus & bridge init ===
+PCI: pci_bios_init_bus_rec bus = 0x0
+=== PCI device probing ===
+Found 3 PCI devices (max PCI bus is 00)
+=== PCI new allocation pass #1 ===
+PCI: check devices
+=== PCI new allocation pass #2 ===
+PCI: IO: c000 - c00f
+PCI: 32: 0000000001000000 - 00000000fec00000
+PCI: map device bdf=00:01.1  bar 4, addr 0000c000, size 00000010 [io]
+PCI: map device bdf=00:00.0  bar 0, addr fea00000, size 00200000 [mem]
+PCI: init bdf=00:00.0 id=1234:1111
+PCI: init bdf=00:01.0 id=8086:7000
+PIIX3/PIIX4 init: elcr=00 0c
+PCI: init bdf=00:01.1 id=8086:7010
+PCI: Using 00:00.0 for primary VGA
+No apic - only the main cpu is present.
+Copying PIR from 0x00fbfda0 to 0x000f3080
+Copying MPTABLE from 0x00006dd8/facdb0 to 0x000f2fa0
+Copying SMBIOS from 0x00006dd8 to 0x000f2e70
+Scan for VGA option rom
+Running option rom at c000:0003
+Start SeaVGABIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142618-runnervm0hi8g)
+VGABUILD: gcc: (Ubuntu 15.2.0-16ubuntu1) 15.2.0 binutils: (GNU Binutils for Ubuntu) 2.46
+enter vga_post:
+   a=00000000  b=0000ffff  c=00000000  d=0000ffff ds=0000 es=f000 ss=0000
+  si=00000000 di=00007d50 bp=00000000 sp=00006d6a cs=f000 ip=d2ce  f=0000
+VBE DISPI: bdf 00:00.0, bar 0
+VBE DISPI: lfb_addr=fea00000, size 2 MB
+Removing mode 106
+Removing mode 107
+Removing mode 118
+Removing mode 119
+Removing mode 11a
+Removing mode 11b
+Removing mode 11c
+Removing mode 11d
+Removing mode 11e
+Removing mode 11f
+Removing mode 144
+Removing mode 145
+Removing mode 147
+Removing mode 148
+Removing mode 149
+Removing mode 14a
+Removing mode 14b
+Removing mode 14c
+Removing mode 175
+Removing mode 176
+Removing mode 177
+Removing mode 178
+Removing mode 179
+Removing mode 17a
+Removing mode 17b
+Removing mode 17c
+Removing mode 17d
+Removing mode 17e
+Removing mode 17f
+Removing mode 180
+Removing mode 181
+Removing mode 182
+Removing mode 183
+Removing mode 184
+Removing mode 185
+Removing mode 186
+Removing mode 187
+Removing mode 188
+Removing mode 189
+Removing mode 18a
+Removing mode 18b
+Removing mode 18c
+Removing mode 18d
+Removing mode 18e
+Removing mode 18f
+Removing mode 190
+Removing mode 191
+Removing mode 192
+Removing mode 193
+Removing mode 194
+Removing mode 195
+Removing mode 196
+Removing mode 197
+Removing mode 198
+Removing mode 199
+Removing mode 19a
+Removing mode 19b
+Removing mode 19c
+Removing mode 19d
+Removing mode 19e
+Attempting to allocate 512 bytes lowmem via pmm call to f000:d38b
+pmm call arg1=0
+VGA stack allocated at ef570
+Turning on vga text mode console
+set VGA mode 3
+SeaBIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142616-runnervm0hi8g)
+ATA controller 1 at 1f0/3f4/0 (irq 14 dev 9)
+ATA controller 2 at 170/374/0 (irq 15 dev 9)
+Searching bootorder for: HALT
+Found 0 lpt ports
+Found 0 serial ports
+DVD/CD [ata1-0: TINY386 CD-ROM ATAPI-4 DVD/CD]
+Searching bootorder for: /pci@i0cf8/*@1,1/drive@1/disk@0
+Searching bios-geometry for: /pci@i0cf8/*@1,1/drive@1/disk@0
+i8042: use scancode set 1
+PS2 keyboard initialized
+All threads complete.
+Scan for option roms
+
+Press ESC for boot menu.
+
+[nano] usb: probe client_register=0
+[nano] usb: bus devices=1 (err=0) [1 ]
+Searching bootorder for: HALT
+Space available for UMB: ca000-ee800, f0000-f2dc0
+Returned 262144 bytes of ZoneHigh
+e820 map has 5 items:
+  0: 0000000000000000 - 000000000009fc00 = 1 RAM
+  1: 000000000009fc00 - 00000000000a0000 = 2 RESERVED
+  2: 00000000000f0000 - 0000000000100000 = 2 RESERVED
+  3: 0000000000100000 - 0000000001000000 = 1 RAM
+  4: 00000000fffc0000 - 0000000100000000 = 2 RESERVED
+Unable to lock ram - bridge not found
+enter handle_19:
+  NULL
+Booting from DVD/CD...
+Boot failed: Could not read from CDROM (code 0004)
+enter handle_18:
+  NULL
+Booting from Floppy...
+Boot failed: could not read the boot disk
+
+enter handle_18:
+  NULL
+Booting from Hard Disk...
+Boot failed: could not read the boot disk
+
+enter handle_18:
+  NULL
+No bootable device.  Retrying in 60 seconds.

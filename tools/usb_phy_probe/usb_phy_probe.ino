@@ -60,6 +60,13 @@ void setup() {
   esp_err_t p = usb_new_phy(&pc, &g_phy);
   Serial.printf("[phy] usb_new_phy(UTMI, HOST) = %d\n", (int)p);
 
+  // IDF 5.5.5's usb_host_install() only issues HOST_ALLOW_CONN itself when
+  // skip_phy_setup == false. With skip_phy_setup=true the UTMI HS PHY never
+  // gets its D+/D- 15k pulldowns enabled, so no connect is ever detected.
+  // IDF 6.1.1 folded this into usb_new_phy()/otg mode setup instead.
+  esp_err_t a = usb_phy_action(g_phy, USB_PHY_ACTION_HOST_ALLOW_CONN);
+  Serial.printf("[phy] usb_phy_action(HOST_ALLOW_CONN) = %d\n", (int)a);
+
   usb_host_config_t hc = {};
   hc.skip_phy_setup = (p == ESP_OK);     // true: keep our UTMI PHY, don't let the old lib reconfigure
   hc.intr_flags = ESP_INTR_FLAG_LEVEL1;
