@@ -1,0 +1,14 @@
+diff --git a/fmopl.c b/fmopl.c
+index 0000000..1111111 100644
+--- a/fmopl.c
++++ b/fmopl.c
+@@ -46,7 +46,9 @@
+ // TODO: free...
+ #ifdef BUILD_ESP32
+ void *pcmalloc(long size);
++#ifndef NANO_DYNAMIC_FMOPL
+ #define FMOPL_USE_STATIC_TABLE
++#endif
+ #else
+ #define pcmalloc malloc
+ #endif

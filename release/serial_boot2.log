@@ -1,0 +1,106 @@
+[nano] M5 shim ready: panel 800x1280, DSI 2-lane, I2C 7/8
+speaker: codec didn't answer on I2C
+clock: not set (serial: clock YYYY-MM-DD HH:MM:SS, in UTC)
+
+Tab5 PC 1.8.0 (reset reason 1, wakeup cause 0)
+E (5606) lcd.dsi: esp_lcd_dpi_panel_get_frame_buffer(416): invalid frame buffer number
+status: Tab5 PC | Starting...
+E (5688) ldo: esp_ldo_acquire_channel(109): can't acquire the channel, already in use by others or not adjustable
+E (5689) sd_ldo: sd_pwr_ctrl_new_on_chip_ldo(45): failed to enable the on-chip LDO unit
+E (5697) ldo: esp_ldo_acquire_channel(109): can't acquire the channel, already in use by others or not adjustable
+E (5707) sd_ldo: sd_pwr_ctrl_new_on_chip_ldo(45): failed to enable the on-chip LDO unit
+SD card: none
+cd: drive cdc, no disc
+pc: 16384 KB RAM, 2048 KB video, 486 | hda - | hdb - | hdc  | hdd - | fda - | fdb -
+status: No SD card | Starting the PC without disks
+ne2000: use null
+E (7797) system_api: 0 mac type is incorrect (not found)
+
+assert failed: tcpip_callback /IDF/components/lwip/lwip/src/api/tcpip.c:318 (Invalid mbox)
+Core  1 register dump:
+MEPC    : 0x4ff4e81a  RA      : 0x4ff4e7d0  SP      : 0x4ffbd250  GP      : 0x4ff59a80  
+TP      : 0x4ffbd540  T0      : 0x2f697061  T1      : 0x746e656e  T2      : 0x69706374  
+S0/FP   : 0x00000001  S1      : 0x4ffbd3da  A0      : 0x4ffbd2b4  A1      : 0x4ff5cb49  
+A2      : 0x00000001  A3      : 0x4ffbd30e  A4      : 0x00000001  A5      : 0x4ff7e000  
+A6      : 0x00000008  A7      : 0x6f706d6f  S2      : 0x0000006d  S3      : 0x4ffbd2a8  
+S4      : 0x4ffbd2a8  S5      : 0x4ffbd2b4  S6      : 0x00000000  S7      : 0x00000000  
+S8      : 0x4ff60000  S9      : 0x4ff59000  S10     : 0x4ff7e000  S11     : 0x00000002  
+T3      : 0x776c2f73  T4      : 0x6c2f7069  T5      : 0x2f706977  T6      : 0x2f637273  
+MSTATUS : 0x00011881  MTVEC   : 0x4ff40003  MCAUSE  : 0x00000002  MTVAL   : 0x00000000  
+MHARTID : 0x00000001  
+
+Stack memory:
+4ffbd250: 0x4ff59cc4 0x4ffbd768 0x402fa59c 0x4ff56a54 0x4ff59cc4 0x00000002 0x00000300 0x4ff5cb48
+4ffbd270: 0x40001c6a 0x483c3680 0x00000300 0x00383133 0x484666c0 0x4ff5cb2c 0x402fa59c 0x4ff5cb3c
+4ffbd290: 0x40140e2c 0x4ff5cb40 0x4ffbd27c 0x4ff5cb44 0x40140e58 0x4ff5cb48 0x00000000 0x00000000
+4ffbd2b0: 0x48000000 0x65737361 0x66207472 0x656c6961 0x74203a64 0x70697063 0x6c61635f 0x6361626c
+4ffbd2d0: 0x492f206b 0x632f4644 0x6f706d6f 0x746e656e 0x776c2f73 0x6c2f7069 0x2f706977 0x2f637273
+4ffbd2f0: 0x2f697061 0x69706374 0x3a632e70 0x20383133 0x766e4928 0x64696c61 0x6f626d20 0x4f002978
+4ffbd310: 0x4ff7df40 0x0000005c 0x4ff7df40 0x4ff54f82 0x4ff895b8 0x00000001 0x4ff7e30c 0x4ff54f2e
+4ffbd330: 0x4ff7df40 0x0000005c 0x4ff8b9b4 0x4ff5514c 0x4ff7e000 0x00000003 0x4ff7e2f8 0x4ff44ce8
+4ffbd350: 0x4ff895b8 0x00000804 0x0000005c 0x00000004 0x40001c6a 0x4ff78000 0x4ff5fc04 0x00000003
+4ffbd370: 0x4ff8ba08 0x00000001 0x4ff8b9b4 0xf45a71f5 0x00000001 0x4ff78000 0x4ff5fc04 0x4ff79000
+4ffbd390: 0x4ff7e000 0x4ff7d000 0x4ff7d484 0x400847d2 0x4ff5f000 0x4ff7d000 0x4ff7d484 0x4000386a
+4ffbd3b0: 0x4ff5f000 0x4ff5fc04 0x4ff7d000 0x40018608 0x4ff5ebcc 0x40162920 0x40162920 0x40162920
+4ffbd3d0: 0xa5a5a5a5 0xa5a5a5a5 0x4800cd70 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa50c1d9a 0xa52fbcc6
+4ffbd3f0: 0xa52fbcc6 0xa50c1d9a 0xa561e2e8 0xa5fff35c 0xa5fff35c 0xa504060e 0xa52fbcc6 0xa504060e
+4ffbd410: 0xa5b9b7ad 0xa506104f 0xa506104f 0xa5fff35c 0xa5000000 0xa5000000 0xa5a5a5a5 0xa5a5a5a5
+4ffbd430: 0x00000000 0x00000000 0x00000000 0xe80af6e8 0x48006e52 0x4800b434 0x00000005 0xa5a5a5a5
+4ffbd450: 0x4ff44b02 0x4ff4fed0 0x4ffbd4d0 0x4ff59a80 0x4ffbd540 0x00000000 0x00000025 0x00000000
+4ffbd470: 0x00000000 0x00000000 0x00000000 0x4006d1c4 0x00000001 0x00000004 0x00000000 0x500e5000
+4ffbd490: 0x00000000 0x00000000 0x00000001 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ffbd4b0: 0x00000000 0x00000000 0x00000000 0xf45a71f5 0x00000000 0x00000000 0x00000000 0x00000000
+4ffbd4d0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ffbd4f0: 0x00000000 0x00000000 0x00000000 0x4006e7a6 0x00000000 0x00000000 0x00000000 0x4ff4fa0c
+4ffbd510: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+4ffbd530: 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0x00000001 0x4ffbb564 0x4ffbb564 0x00000000
+4ffbd550: 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xbaad5678 0xa2480e10 0x6d3f218f
+4ffbd570: 0x93119797 0xfb909e17 0x46140e3d 0x79280f9d 0xc01ba4a9 0xe08baab3 0x0327401b 0xd54854e0
+4ffbd590: 0xc857508e 0x008d0c91 0xa61c7c2b 0xe92eb8a0 0xd621589f 0xad83065b 0x6201965e 0x8dc269be
+4ffbd5b0: 0x9c26742a 0x0d9ae96b 0x18cb97fd 0xf9a0c6c0 0x90b02b3f 0x6a459b0e 0x4c6eb4c6 0x0bf062c4
+4ffbd5d0: 0x7882e621 0x4442c07a 0x10875433 0x40dc435a 0x6e28ba66 0xcd589f1f 0x2ebff148 0x0992b7f8
+4ffbd5f0: 0x63ad5c3d 0xe51ce7b5 0xaad9ea77 0x1fdf7a8b 0x5a6e1c2f 0x6b9a3a7f 0x2227dd76 0x30c63ed8
+4ffbd610: 0xae533af2 0xfc694572 0xfeb4ed9d 0x43a7f547 0x6edc55d8 0x25f06802 0xc85217d0 0xec22ecc8
+4ffbd630: 0x76310206 0xb32a08f8 0x188b3f84 0xb2dc8ca4 0xea94d82b 0x430c7677 0x66d3b7a4 0x5f65dcbe
+
+
+
+ELF file SHA256: ee0d245a2
+
+Rebooting...
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff48394
+Core1 Saved PC:0x4ff44a0c
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+[nano] touch: no controller found
+[nano] M5 shim ready: panel 800x1280, DSI 2-lane, I2C 7/8
+speaker: codec didn't answer on I2C
+clock: not set (serial: clock YYYY-MM-DD HH:MM:SS, in UTC)
+
+Tab5 PC 1.8.0 (reset reason 4, wakeup cause 0)
+start: 1 crash in a row before this start
+E (5609) lcd.dsi: esp_lcd_dpi_panel_get_frame_buffer(416): invalid frame buffer number
+status: Tab5 PC | Starting...
+E (5691) ldo: esp_ldo_acquire_channel(109): can't acquire the channel, already in use by others or not adjustable
+E (5692) sd_ldo: sd_pwr_ctrl_new_on_chip_ldo(45): failed to enable the on-chip LDO unit
+E (5700) ldo: esp_ldo_acquire_channel(109): can't acquire the channel, already in use by others or not adjustable
+E (5710) sd_ldo: sd_pwr_ctrl_new_on_chip_ldo(45): failed to enable the on-chip LDO unit
+SD card: not found after a restart: restarting more thoroughly
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff48394
+Core1 Saved PC:0x4ff44a0c
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+[nano] touch: no controller found
+[nano] M5 shim ready: panel 800x1280, DSI 2-lane, I2C 7/8
