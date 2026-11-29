@@ -49,3 +49,6 @@ __pycache__/
 
 # arduino-cli sketch-local build cache (sd_probe diagnostic)
 **/sd_probe/build/
+
+# arduino-cli sketch-local build caches
+**/usb_probe/build/

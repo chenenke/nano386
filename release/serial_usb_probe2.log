@@ -1,0 +1,150 @@
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+
+
+========== USB PROBE cfg 0 : peripheral_map=0 (default HS) (0x0) ==========
+[probe] usb_host_install = 0
+[probe] client_register = 0
+[probe] t=0 bus devices=0 (err=0) []
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+
+
+========== USB PROBE cfg 0 : peripheral_map=0 (default HS) (0x0) ==========
+[probe] usb_host_install = 0
+[probe] client_register = 0
+[probe] t=0 bus devices=0 (err=0) []
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+
+
+========== USB PROBE cfg 0 : peripheral_map=0 (default HS) (0x0) ==========
+[probe] usb_host_install = 0
+[probe] client_register = 0
+[probe] t=0 bus devices=0 (err=0) []
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+
+
+========== USB PROBE cfg 0 : peripheral_map=0 (default HS) (0x0) ==========
+[probe] usb_host_install = 0
+[probe] client_register = 0
+[probe] t=0 bus devices=0 (err=0) []
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0
+
+
+========== USB PROBE cfg 0 : peripheral_map=0 (default HS) (0x0) ==========
+[probe] usb_host_install = 0
+[probe] client_register = 0
+[probe] t=0 bus devices=0 (err=0) []
+[probe] t=1 bus devices=0 (err=0) []
+[probe] t=2 bus devices=0 (err=0) []
+[probe] t=3 bus devices=0 (err=0) []
+[probe] t=4 bus devices=0 (err=0) []
+[probe] t=5 bus devices=0 (err=0) []
+[probe] t=6 bus devices=0 (err=0) []
+[probe] t=7 bus devices=0 (err=0) []
+[probe] t=8 bus devices=0 (err=0) []
+[probe] t=9 bus devices=0 (err=0) []
+[probe] >>> reboot into cfg 1
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0xc (SW_CPU_RESET),boot:0x10f (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff4300e
+Core1 Saved PC:0x4ff40e24
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x1178
+load:0x4ffac2c0,len:0xee0
+load:0x4ffaefc0,len:0x361c
+entry 0x4ffac2c0

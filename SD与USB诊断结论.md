@@ -152,3 +152,26 @@ espressif__usb_host_hid` + Hub 支持移植进 `A/firmware/nano_386/`，替换 `
   无需移植 `espressif__usb`。启动顺序、root port 手动上电均已对齐 BSP。
   软件侧全部到位，但设备连接事件仍未出现 —— 剩余为物理层/热插拔触发问题，
   见 `编译状态报告.md` §9。
+
+## 追加 2（2026-11-29 深夜）：USB 结论重写
+
+**撤销**「键鼠在板载 USB Hub 后面、需移植 hub 枚举」的结论：那是
+ESP32-P4-Module-DEV-KIT（另一块板，带 Hub）的 BSP。微雪官方硬件参考对
+ESP32-P4-NANO(-WIFI6-DB) 明确写的是「USB 2.0 高速 OTG，Type-A，接 ESP32-P4
+**内置 USB PHY，专用 DM/DP 引脚**」，**无板载 Hub 芯片**、GPIO 全表无 VBUS
+使能脚、供电仅 Type-C 5V 输入或 PoE / 外部 5V。
+
+**新结论（实测）**：`bus devices=0` —— root port 未检测到任何设备连接。
+自建裸 client + `usb_host_device_addr_list_fill()` 探针（主固件与最小诊断
+固件一致）证明这一点；`libusb.a` 因 `CONFIG_LOG_MAXIMUM_LEVEL=1` 裁掉全部
+系统日志，此前"无日志"的判断方法不成立。
+
+曾出现的 `HCD Pipe alloc error / hub.c:435 abort` 是诊断固件自己注入的
+`root_port_power(false→true)` 竞态造成的假象，已去除，**不是板子故障**。
+
+→ 剩余唯一方向：**Type-A 的 VBUS 5V 供电 / HS PHY 物理层**。
+下一步优先级：① 确认键鼠是否真的得到 5V（键盘灯 / 鼠标光 / 万用表量
+Type-A VBUS 对 GND），并确认是否接了外部 5V 或 PoE；② 若供电正常，用
+ESP-IDF 原生 USB Host 例程验证，以区分「Arduino core 3.3.11 对 P4 HS Host
+支持不全」（官方已注明 Arduino 适配有限）与硬件问题。
+HID 组件移植本身正确且无害，保留。

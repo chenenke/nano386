@@ -132,12 +132,11 @@ static void hid_driver_cb(hid_host_device_handle_t h, hid_host_driver_event_t ev
 }
 
 static void hid_install_task(void*) {
-  // Verified BSP order (main.c): bsp_usb_host_start() installs the library and
-  // starts its event task FIRST, then usb_input_start() installs the HID class
-  // driver. Installing the client before the library event loop has run can
-  // leave the NO_CLIENTS / all-devices-freed handshake unhandled, and then the
-  // library never enumerates anything. Give the event loop a head start.
-  vTaskDelay(pdMS_TO_TICKS(300));
+  // EXACT copy of the verified BSP (main.c): bsp_usb_host_start() creates the
+  // library event task, then usb_input_start() installs hid_host right away.
+  // NO extra delay, NO manual root-port power. usb_host_install() powers the
+  // root ports itself (root_port_unpowered defaults to false) -- that is the
+  // path proven working on this board by the IDF 6.1.1 BSP.
   hid_host_driver_config_t dc = {};
   dc.create_background_task = true;
   dc.task_priority = 5;
@@ -147,31 +146,65 @@ static void hid_install_task(void*) {
   dc.callback_arg = nullptr;
   esp_err_t h = hid_host_install(&dc);
   Serial.printf("[nano] hid_host_install: %d\n", (int)h);
-
-  // Now power the root ports. Devices that were already plugged in at boot
-  // are missed by the library's initial root-port power-on; a manual power-on
-  // after the HID client exists gives the on-board hub and everything behind
-  // it a fresh attach/enumeration cycle (software hot-plug).
-  vTaskDelay(pdMS_TO_TICKS(200));
-  esp_err_t pe = usb_host_lib_set_root_port_power(true);
-  Serial.printf("[nano] usb: root_port_power(true): %d\n", (int)pe);
   vTaskDelete(nullptr);
 }
 
+// ---------------------------------------------------------------------------
+// Diagnostic probe. Arduino-ESP32 3.3.11's PREBUILT libusb.a is compiled with
+// CONFIG_LOG_MAXIMUM_LEVEL=1 (ERROR only), so every ESP_LOGI/D/V from
+// USB HOST / HUB / HCD DWC / EXT_HUB is compiled out and esp_log_level_set()
+// CANNOT bring it back. Without our own probe we are flying blind: no log line
+// does NOT mean "no device". This bare client reports NEW_DEV events and polls
+// usb_host_device_addr_list_fill() -- the definitive "is anything enumerated
+// on the bus" evidence.
+// ---------------------------------------------------------------------------
+static void usb_probe_event(const usb_host_client_event_msg_t* m, void*) {
+  if (m->event == USB_HOST_CLIENT_EVENT_NEW_DEV)
+    Serial.printf("[nano] usb: PROBE NEW_DEV addr=%u\n", (unsigned)m->new_dev.address);
+  else if (m->event == USB_HOST_CLIENT_EVENT_DEV_GONE)
+    Serial.println("[nano] usb: PROBE DEV_GONE");
+}
+
+static void usb_probe_task(void*) {
+  // Let usb_host_install(), the lib event task and hid_host_install() settle.
+  vTaskDelay(pdMS_TO_TICKS(2000));
+  usb_host_client_config_t cc = {};
+  cc.is_synchronous = false;
+  cc.max_num_event_msg = 8;
+  cc.async.client_event_callback = usb_probe_event;
+  usb_host_client_handle_t cli = nullptr;
+  esp_err_t r = ESP_FAIL;
+  for (int retry = 0; retry < 5 && r != ESP_OK; ++retry) {
+    r = usb_host_client_register(&cc, &cli);
+    if (r != ESP_OK) vTaskDelay(pdMS_TO_TICKS(500));
+  }
+  Serial.printf("[nano] usb: probe client_register=%d\n", (int)r);
+  if (r != ESP_OK) { vTaskDelete(nullptr); return; }
+
+  int last_n = -1;
+  for (;;) {
+    usb_host_client_handle_events(cli, pdMS_TO_TICKS(200));
+    uint8_t addrs[16] = {};
+    int n = 0;
+    esp_err_t a = usb_host_device_addr_list_fill(16, addrs, &n);
+    if (n != last_n || a != ESP_OK) {
+      Serial.printf("[nano] usb: bus devices=%d (err=%d) [", n, (int)a);
+      for (int i = 0; i < n; ++i) Serial.printf("%u ", addrs[i]);
+      Serial.println("]");
+      last_n = n;
+    }
+    vTaskDelay(pdMS_TO_TICKS(2000));
+  }
+}
+
 static void usb_lib_task(void*) {
-  // The ESP32-P4 has TWO USB peripherals (HS + FS OTG). peripheral_map=0 selects
-  // only the default root port; the verified Waveshare BSP enables BOTH.
-  esp_log_level_set("USB HOST", ESP_LOG_INFO);
-  esp_log_level_set("HUB", ESP_LOG_INFO);
-  esp_log_level_set("EXT_HUB", ESP_LOG_INFO);
-  esp_log_level_set("hid-host", ESP_LOG_INFO);
+  // EXACT copy of the verified BSP bsp_usb_host_start(): ONLY these three
+  // fields. The BSP has NO root_port_unpowered, NO manual root-port power-on,
+  // NO extra delay -- usb_host_install() powers the root ports itself.
   usb_host_config_t hc = {};
   hc.skip_phy_setup = false;
   hc.intr_flags = ESP_INTR_FLAG_LEVEL1;
-  hc.peripheral_map = BIT(0) | BIT(1);
-  // Do not power the root ports during install: see hid_install_task(), which
-  // powers them after the HID client is registered.
-  hc.root_port_unpowered = true;
+  hc.peripheral_map = BIT(0) | BIT(1);   // P4 has HS + FS OTG; enable both
   esp_err_t e = usb_host_install(&hc);
   Serial.printf("[nano] usb_host_install: %d (peripheral_map=0x%x)\n", (int)e, hc.peripheral_map);
   if (e != ESP_OK) {
@@ -180,18 +213,18 @@ static void usb_lib_task(void*) {
     return;
   }
 
-  // Library event loop (priority 10 in the verified BSP) runs BEFORE the HID
-  // client is installed; the separate task mirrors main.c's call order.
+  // Verified BSP (main.c): bsp_usb_host_start() creates the lib event task,
+  // then usb_input_start() installs the HID driver. Same order here.
   xTaskCreatePinnedToCore(hid_install_task, "hid_inst", 4096, nullptr, 5, nullptr, 0);
+  xTaskCreatePinnedToCore(usb_probe_task, "usb_probe", 4096, nullptr, 4, nullptr, 0);
   for (;;) {
     uint32_t flags = 0;
     usb_host_lib_handle_events(portMAX_DELAY, &flags);
-    // Required by the USB Host Library's startup sequence (verified BSP does
-    // exactly this): with no clients yet, all devices must be freed before the
-    // library will enumerate anything.
-    if (flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) {
-      Serial.println("[nano] usb: NO_CLIENTS -> device_free_all");
-      usb_host_device_free_all();
+    if (flags) {
+      Serial.printf("[nano] usb: lib event flags=0x%x\n", (unsigned)flags);
+      // Required by the USB Host Library's startup sequence (verified BSP does
+      // exactly this): with no clients yet, all devices must be freed.
+      if (flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) usb_host_device_free_all();
     }
   }
 }
