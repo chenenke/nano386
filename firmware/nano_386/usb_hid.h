@@ -1,212 +1,177 @@
-// USB keyboards and mice on the Tab5's USB-A port (the P4's high-speed USB, ESP-IDF's USB Host Library; through a hub
-// too). They are put in the HID boot protocol, which every PC keyboard and mouse speaks (the BIOS relies on it): a
-// keyboard sends 8-byte reports of the modifier keys and up to six others held, a mouse its buttons and movement
-// (a touchpad on a keyboard is such a mouse, as are combined receivers: keyboard, mouse, media keys).
-// Two tasks on core 0 run the host library and this client. A mouse report goes straight to the PC's PS/2 mouse
-// (input_put's queue). A keyboard report goes through a queue to the display task (usb_kbd_poll), which turns its
-// differences from the last one into key presses and releases for the PC, or typing into the settings panel when
-// that is open (LVGL is the display task's alone). Scroll Lock opens and closes the settings panel.
+// USB keyboards and mice on the Nano's Type-A port (ESP32-P4 HS + FS USB Host).
+//
+// Ported from the verified Waveshare IDF project:
+//   D:\hardware\esp32\esp32p4\esp32p4nano\main\usb_input.c
+//   managed_components/espressif__usb_host_hid/{hid_host.c, include/usb/*.h}
+// (copied into this sketch as hid_host.c + hid_host/*.h, component v1.2.1).
+//
+// The Type-A connector sits BEHIND AN ON-BOARD USB HUB. Arduino-ESP32 3.3.11's
+// libusb.a already contains the external-hub driver (EXT_HUB / hub_driver /
+// usbh_* symbols), but a hand-rolled bare client never receives NEW_DEV for
+// devices behind that hub. The HID class driver (hid_host_install) registers
+// its own client and enumerates hub downstream interfaces itself -- this is
+// exactly the path used by the verified BSP.
+//
+// IMPORTANT: do NOT send SET_PROTOCOL / SET_IDLE class requests. The verified
+// BSP notes that this receiver wedges its keyboard interface on them (needs a
+// replug to recover). hid_host_device_open() does not send them; we only open
+// and start the interface.
+//
+// A mouse report goes straight to the PC's PS/2 mouse (input_put's queue). A
+// keyboard report goes through a queue to the display task (usb_kbd_poll),
+// which turns its differences from the last one into key presses/releases.
 #pragma once
 #include <usb/usb_host.h>
+#include "esp_log.h"
+#include "hid_host/hid_host.h"
 
 static constexpr int USB_KBD_MAX = 4;   // keyboards and mice at once
 static constexpr uint8_t HID_SCROLL_LOCK = 0x47;
 
 struct UsbReport { int8_t slot; uint8_t r[8]; };   // r all 0 with slot: the keyboard went away (release its keys)
 static QueueHandle_t g_usb_q;
-static usb_host_client_handle_t g_usb_client;
 
-struct UsbKbd {
-  usb_device_handle_t dev = nullptr;
-  uint8_t iface = 0, ep = 0;
-  usb_transfer_t* in = nullptr;    // the interrupt IN transfer, always submitted while the keyboard is there
-  usb_transfer_t* ctrl = nullptr;  // SET_PROTOCOL / SET_IDLE
-  bool gone = false, in_busy = false;
-  bool mouse = false;
-};
-static UsbKbd g_usbk[USB_KBD_MAX];
-static uint8_t g_usb_new[8];       // addresses of new devices, for the client task (from its event callback)
-static int g_usb_new_n = 0;
 struct UsbStats { uint32_t keyboards, mice, reports, mouse_reports; };
 static UsbStats g_ustats = {};
 
-static void usb_in_done(usb_transfer_t* t) {
-  UsbKbd& k = g_usbk[(intptr_t)t->context];
-  if (t->status == USB_TRANSFER_STATUS_COMPLETED) {
-    if (k.mouse) {   // buttons, x, y (down is +, as the PS/2 mouse event takes it), maybe a wheel
-      const uint8_t* r = t->data_buffer;
-      if (t->actual_num_bytes >= 3 && g_pc && !g_panel_open)
-        input_put({1, (int8_t)(r[0] & 7), (int8_t)r[1], (int8_t)r[2]});
-      ++g_ustats.mouse_reports;
-    } else if (t->actual_num_bytes >= 8) {
-      UsbReport rep{(int8_t)(intptr_t)t->context, {}};
-      memcpy(rep.r, t->data_buffer, 8);
-      ++g_ustats.reports;
-      xQueueSend(g_usb_q, &rep, 0);
-    }
-  } else if (t->status != USB_TRANSFER_STATUS_TIMED_OUT) {   // gone, cancelled, stalled: stop
-    k.in_busy = false;
+// One slot per HID interface, so usb_kbd_poll() can diff consecutive reports.
+static hid_host_device_handle_t g_hid_dev[USB_KBD_MAX] = {};
+static uint8_t g_hid_proto[USB_KBD_MAX] = {};
+
+static int hid_slot(hid_host_device_handle_t h, uint8_t proto) {
+  for (int i = 0; i < USB_KBD_MAX; ++i)
+    if (g_hid_dev[i] == h) return i;
+  for (int i = 0; i < USB_KBD_MAX; ++i)
+    if (!g_hid_dev[i]) { g_hid_dev[i] = h; g_hid_proto[i] = proto; return i; }
+  return -1;
+}
+
+static void hid_release(int slot) {
+  const uint8_t proto = g_hid_proto[slot];
+  g_hid_dev[slot] = nullptr;
+  g_hid_proto[slot] = 0;
+  if (proto == HID_PROTOCOL_KEYBOARD) {
+    UsbReport rep{(int8_t)slot, {}};   // all keys up
+    if (g_usb_q) xQueueSend(g_usb_q, &rep, pdMS_TO_TICKS(10));
+    if (g_ustats.keyboards) --g_ustats.keyboards;
+    Serial.printf("usb: keyboard unplugged\n");
+  } else if (proto == HID_PROTOCOL_MOUSE) {
+    if (g_pc) input_put({1, 0, 0, 0});   // its buttons up
+    if (g_ustats.mice) --g_ustats.mice;
+    Serial.printf("usb: mouse unplugged\n");
+  }
+}
+
+static int g_hid_dump = 0;   // dump the first few reports so the wire format is visible on the console
+
+static void hid_iface_cb(hid_host_device_handle_t h, hid_host_interface_event_t ev, void*) {
+  if (ev == HID_HOST_INTERFACE_EVENT_DISCONNECTED) {
+    for (int i = 0; i < USB_KBD_MAX; ++i)
+      if (g_hid_dev[i] == h) hid_release(i);
+    hid_host_device_close(h);
     return;
   }
-  if (k.gone || usb_host_transfer_submit(t) != ESP_OK) k.in_busy = false;
-}
+  if (ev != HID_HOST_INTERFACE_EVENT_INPUT_REPORT) return;
 
-static void usb_ctrl_done(usb_transfer_t*) {}
+  uint8_t data[64] = {};
+  size_t len = 0;
+  if (hid_host_device_get_raw_input_report_data(h, data, sizeof(data), &len) != ESP_OK) return;
+  hid_host_dev_params_t p = {};
+  if (hid_host_device_get_params(h, &p) != ESP_OK) return;
+  const int slot = hid_slot(h, p.proto);
+  if (slot < 0) return;
 
-// HID class request to the keyboard's interface (no data stage)
-static void usb_hid_request(UsbKbd& k, uint8_t request, uint16_t value) {
-  usb_setup_packet_t* s = (usb_setup_packet_t*)k.ctrl->data_buffer;
-  s->bmRequestType = 0x21;   // host to device, class, interface
-  s->bRequest = request;
-  s->wValue = value;
-  s->wIndex = k.iface;
-  s->wLength = 0;
-  k.ctrl->num_bytes = sizeof(usb_setup_packet_t);
-  k.ctrl->device_handle = k.dev;
-  k.ctrl->bEndpointAddress = 0;
-  k.ctrl->callback = usb_ctrl_done;
-  usb_host_transfer_submit_control(g_usb_client, k.ctrl);
-}
-
-// What a device is, on the serial console: its IDs, name and interfaces (class / subclass / protocol).
-static void usb_describe(uint8_t addr, usb_device_handle_t dev, const usb_config_desc_t* cfg) {
-  const usb_device_desc_t* dd;
-  usb_device_info_t info;
-  char name[64] = "";
-  if (usb_host_device_info(dev, &info) == ESP_OK && info.str_desc_product) {
-    const usb_str_desc_t* sd = info.str_desc_product;
-    int n = 0;
-    for (int i = 0; i < (sd->bLength - 2) / 2 && n < (int)sizeof(name) - 1; ++i)
-      name[n++] = sd->wData[i] < 128 ? (char)sd->wData[i] : '?';
-    name[n] = 0;
+  if (g_hid_dump < 12) {
+    ++g_hid_dump;
+    Serial.printf("[nano] hid report: proto=%u sub=%u len=%u  %02x %02x %02x %02x %02x %02x %02x %02x\n",
+                  p.proto, p.sub_class, (unsigned)len, data[0], data[1], data[2], data[3],
+                  data[4], data[5], data[6], data[7]);
   }
-  if (usb_host_get_device_descriptor(dev, &dd) == ESP_OK)
-    Serial.printf("usb: device %u: %04x:%04x \"%s\"\n", addr, dd->idVendor, dd->idProduct, name);
-  int off = 0;
-  const usb_standard_desc_t* d = (const usb_standard_desc_t*)cfg;
-  while ((d = usb_parse_next_descriptor(d, cfg->wTotalLength, &off))) {
-    if (d->bDescriptorType == USB_B_DESCRIPTOR_TYPE_INTERFACE) {
-      const usb_intf_desc_t* i = (const usb_intf_desc_t*)d;
-      Serial.printf("usb:   interface %u.%u: class %u subclass %u protocol %u\n", i->bInterfaceNumber,
-                    i->bAlternateSetting, i->bInterfaceClass, i->bInterfaceSubClass, i->bInterfaceProtocol);
-    } else if (d->bDescriptorType == USB_B_DESCRIPTOR_TYPE_ENDPOINT) {
-      const usb_ep_desc_t* e = (const usb_ep_desc_t*)d;
-      Serial.printf("usb:     endpoint %02x, type %u, %u bytes\n", e->bEndpointAddress, e->bmAttributes & 3,
-                    USB_EP_DESC_GET_MPS(e));
-    } else if (d->bDescriptorType == 0x21) {   // HID descriptor: its report descriptor's length
-      const uint8_t* h = (const uint8_t*)d;
-      Serial.printf("usb:     HID, report descriptor %u bytes\n", h[7] | (h[8] << 8));
-    }
+
+  if (p.proto == HID_PROTOCOL_KEYBOARD) {
+    if (len < 8) return;
+    // Boot protocol: [modifier][reserved][6 keys] = 8 bytes. Some receivers
+    // prepend a report ID -> take the LAST 8 bytes so both layouts work.
+    const uint8_t* r = data + (len - 8);
+    UsbReport rep{(int8_t)slot, {}};
+    memcpy(rep.r, r, 8);
+    ++g_ustats.reports;
+    if (g_usb_q) xQueueSend(g_usb_q, &rep, 0);
+  } else if (p.proto == HID_PROTOCOL_MOUSE) {
+    if (len < 3) return;
+    // Boot: [buttons][dx][dy]; many wireless receivers prepend report ID 1/2.
+    const uint8_t* r = (len >= 4 && (data[0] == 1 || data[0] == 2)) ? data + 1 : data;
+    if (g_pc && !g_panel_open)
+      input_put({1, (int8_t)(r[0] & 7), (int8_t)r[1], (int8_t)r[2]});
+    ++g_ustats.mouse_reports;
   }
 }
 
-// A new device: claim its boot keyboard and mouse interfaces, if it has them.
-static void usb_open(uint8_t addr) {
-  usb_device_handle_t dev;
-  if (usb_host_device_open(g_usb_client, addr, &dev) != ESP_OK) return;
-  const usb_config_desc_t* cfg;
-  if (usb_host_get_active_config_descriptor(dev, &cfg) != ESP_OK) { usb_host_device_close(g_usb_client, dev); return; }
-  usb_describe(addr, dev, cfg);
-  int off = 0;
-  const usb_standard_desc_t* d = (const usb_standard_desc_t*)cfg;
-  const usb_intf_desc_t* kbd_if = nullptr;
-  bool claimed = false;
-  while ((d = usb_parse_next_descriptor(d, cfg->wTotalLength, &off))) {
-    if (d->bDescriptorType == USB_B_DESCRIPTOR_TYPE_INTERFACE) {
-      const usb_intf_desc_t* i = (const usb_intf_desc_t*)d;
-      kbd_if = i->bInterfaceClass == 3 && i->bInterfaceSubClass == 1 &&
-               (i->bInterfaceProtocol == 1 || i->bInterfaceProtocol == 2) && i->bAlternateSetting == 0 ? i : nullptr;
-    } else if (d->bDescriptorType == USB_B_DESCRIPTOR_TYPE_ENDPOINT && kbd_if) {
-      const usb_ep_desc_t* e = (const usb_ep_desc_t*)d;
-      if (!(e->bEndpointAddress & 0x80) || (e->bmAttributes & 3) != USB_BM_ATTRIBUTES_XFER_INT) continue;
-      int slot = 0;
-      while (slot < USB_KBD_MAX && g_usbk[slot].dev) ++slot;
-      if (slot == USB_KBD_MAX) break;
-      if (usb_host_interface_claim(g_usb_client, dev, kbd_if->bInterfaceNumber, 0) != ESP_OK) break;
-      UsbKbd& k = g_usbk[slot];
-      k = UsbKbd{};
-      k.dev = dev;
-      k.iface = kbd_if->bInterfaceNumber;
-      k.ep = e->bEndpointAddress;
-      k.mouse = kbd_if->bInterfaceProtocol == 2;
-      const int mps = USB_EP_DESC_GET_MPS(e);
-      usb_host_transfer_alloc(sizeof(usb_setup_packet_t), 0, &k.ctrl);
-      usb_host_transfer_alloc(mps, 0, &k.in);
-      usb_hid_request(k, 0x0B, 0);   // SET_PROTOCOL: boot
-      k.in->device_handle = dev;
-      k.in->bEndpointAddress = k.ep;
-      k.in->callback = usb_in_done;
-      k.in->context = (void*)(intptr_t)slot;
-      k.in->num_bytes = mps;
-      k.in_busy = usb_host_transfer_submit(k.in) == ESP_OK;
-      claimed = true;
-      ++(k.mouse ? g_ustats.mice : g_ustats.keyboards);
-      Serial.printf("usb: %s at address %u (interface %u)\n", k.mouse ? "mouse" : "keyboard", addr, k.iface);
-      kbd_if = nullptr;   // the interface's first IN endpoint
-    }
+static void hid_driver_cb(hid_host_device_handle_t h, hid_host_driver_event_t ev, void*) {
+  if (ev != HID_HOST_DRIVER_EVENT_CONNECTED) return;
+  hid_host_dev_params_t p = {};
+  if (hid_host_device_get_params(h, &p) != ESP_OK) return;
+  Serial.printf("[nano] hid: device proto=%u sub=%u addr=%u iface=%u\n",
+                p.proto, p.sub_class, p.addr, p.iface_num);
+  if (p.proto != HID_PROTOCOL_KEYBOARD && p.proto != HID_PROTOCOL_MOUSE) return;
+  hid_host_device_config_t dc = {};
+  dc.callback = hid_iface_cb;
+  dc.callback_arg = nullptr;
+  esp_err_t e = hid_host_device_open(h, &dc);
+  if (e != ESP_OK) { Serial.printf("[nano] hid open failed: %d\n", (int)e); return; }
+  // No SET_PROTOCOL / SET_IDLE: the verified BSP forbids them (wedges keyboards).
+  e = hid_host_device_start(h);
+  if (e != ESP_OK) {
+    Serial.printf("[nano] hid start failed: %d\n", (int)e);
+    hid_host_device_close(h);
+    return;
   }
-  if (!claimed) usb_host_device_close(g_usb_client, dev);
+  if (p.proto == HID_PROTOCOL_KEYBOARD) ++g_ustats.keyboards; else ++g_ustats.mice;
+  Serial.printf("[nano] usb: HID %s addr=%u iface=%u connected\n",
+                p.proto == HID_PROTOCOL_KEYBOARD ? "keyboard" : "mouse", p.addr, p.iface_num);
 }
 
-static void usb_client_event(const usb_host_client_event_msg_t* m, void*) {
-  if (m->event == USB_HOST_CLIENT_EVENT_NEW_DEV) {
-    Serial.printf("[nano] usb: NEW_DEV addr=%d\n", (int)m->new_dev.address);
-    if (g_usb_new_n < (int)sizeof(g_usb_new)) g_usb_new[g_usb_new_n++] = m->new_dev.address;
-  } else if (m->event == USB_HOST_CLIENT_EVENT_DEV_GONE) {
-    for (UsbKbd& k : g_usbk)
-      if (k.dev == m->dev_gone.dev_hdl) k.gone = true;
-  }
-}
+static void hid_install_task(void*) {
+  // Verified BSP order (main.c): bsp_usb_host_start() installs the library and
+  // starts its event task FIRST, then usb_input_start() installs the HID class
+  // driver. Installing the client before the library event loop has run can
+  // leave the NO_CLIENTS / all-devices-freed handshake unhandled, and then the
+  // library never enumerates anything. Give the event loop a head start.
+  vTaskDelay(pdMS_TO_TICKS(300));
+  hid_host_driver_config_t dc = {};
+  dc.create_background_task = true;
+  dc.task_priority = 5;
+  dc.stack_size = 4096;
+  dc.core_id = 0;
+  dc.callback = hid_driver_cb;
+  dc.callback_arg = nullptr;
+  esp_err_t h = hid_host_install(&dc);
+  Serial.printf("[nano] hid_host_install: %d\n", (int)h);
 
-static void usb_client_task(void*) {
-  usb_host_client_config_t cc = {};
-  cc.is_synchronous = false;
-  cc.max_num_event_msg = 8;
-  cc.async.client_event_callback = usb_client_event;
-  esp_err_t e = usb_host_client_register(&cc, &g_usb_client);
-  Serial.printf("[nano] usb: client_register=%d\n", (int)e);
-  if (e != ESP_OK) { vTaskDelete(nullptr); return; }
-  for (;;) {
-    usb_host_client_handle_events(g_usb_client, pdMS_TO_TICKS(50));
-    while (g_usb_new_n) usb_open(g_usb_new[--g_usb_new_n]);
-    for (int i = 0; i < USB_KBD_MAX; ++i) {   // unplugged: stop its transfer, then let it go
-      UsbKbd& k = g_usbk[i];
-      if (!k.dev || !k.gone) continue;
-      if (k.in_busy) {
-        usb_host_endpoint_halt(k.dev, k.ep);
-        usb_host_endpoint_flush(k.dev, k.ep);
-        continue;   // its callback comes with the next events
-      }
-      usb_host_endpoint_clear(k.dev, k.ep);
-      usb_host_interface_release(g_usb_client, k.dev, k.iface);
-      bool shared = false;   // the device's other interface (a receiver's keyboard and mouse) still open
-      for (int j = 0; j < USB_KBD_MAX; ++j) shared |= j != i && g_usbk[j].dev == k.dev;
-      if (!shared) usb_host_device_close(g_usb_client, k.dev);
-      usb_host_transfer_free(k.in);
-      usb_host_transfer_free(k.ctrl);
-      const bool mouse = k.mouse;
-      k = UsbKbd{};
-      if (mouse) {
-        if (g_pc) input_put({1, 0, 0, 0});   // its buttons up
-      } else {
-        UsbReport rep{(int8_t)i, {}};   // its keys up
-        xQueueSend(g_usb_q, &rep, portMAX_DELAY);
-      }
-      Serial.printf("usb: %s unplugged\n", mouse ? "mouse" : "keyboard");
-    }
-  }
+  // Now power the root ports. Devices that were already plugged in at boot
+  // are missed by the library's initial root-port power-on; a manual power-on
+  // after the HID client exists gives the on-board hub and everything behind
+  // it a fresh attach/enumeration cycle (software hot-plug).
+  vTaskDelay(pdMS_TO_TICKS(200));
+  esp_err_t pe = usb_host_lib_set_root_port_power(true);
+  Serial.printf("[nano] usb: root_port_power(true): %d\n", (int)pe);
+  vTaskDelete(nullptr);
 }
 
 static void usb_lib_task(void*) {
-  // The ESP32-P4 has TWO USB peripherals (HS + FS OTG). Leaving peripheral_map
-  // at 0 selects only the default root port, but the Nano's Type-A connector is
-  // wired to the other one -- with the default, usb_host_install() succeeds yet
-  // no device ever appears (0 keyboards, 0 mice). The verified Waveshare Nano
-  // BSP (bsp_usb_host_start) enables BOTH root ports: BIT(0) | BIT(1).
+  // The ESP32-P4 has TWO USB peripherals (HS + FS OTG). peripheral_map=0 selects
+  // only the default root port; the verified Waveshare BSP enables BOTH.
+  esp_log_level_set("USB HOST", ESP_LOG_INFO);
+  esp_log_level_set("HUB", ESP_LOG_INFO);
+  esp_log_level_set("EXT_HUB", ESP_LOG_INFO);
+  esp_log_level_set("hid-host", ESP_LOG_INFO);
   usb_host_config_t hc = {};
   hc.skip_phy_setup = false;
   hc.intr_flags = ESP_INTR_FLAG_LEVEL1;
   hc.peripheral_map = BIT(0) | BIT(1);
+  // Do not power the root ports during install: see hid_install_task(), which
+  // powers them after the HID client is registered.
+  hc.root_port_unpowered = true;
   esp_err_t e = usb_host_install(&hc);
   Serial.printf("[nano] usb_host_install: %d (peripheral_map=0x%x)\n", (int)e, hc.peripheral_map);
   if (e != ESP_OK) {
@@ -214,15 +179,18 @@ static void usb_lib_task(void*) {
     vTaskDelete(nullptr);
     return;
   }
-  xTaskCreatePinnedToCore(usb_client_task, "usb_kbd", 4096, nullptr, 3, nullptr, 0);
+
+  // Library event loop (priority 10 in the verified BSP) runs BEFORE the HID
+  // client is installed; the separate task mirrors main.c's call order.
+  xTaskCreatePinnedToCore(hid_install_task, "hid_inst", 4096, nullptr, 5, nullptr, 0);
   for (;;) {
     uint32_t flags = 0;
     usb_host_lib_handle_events(portMAX_DELAY, &flags);
-    // Required by the USB Host Library's startup sequence: with no clients
-    // registered yet the library waits for all devices to be freed before it
-    // will enumerate anything. The upstream tab5 code omitted this; the
-    // verified Waveshare BSP (usb_lib_task) does exactly the following.
+    // Required by the USB Host Library's startup sequence (verified BSP does
+    // exactly this): with no clients yet, all devices must be freed before the
+    // library will enumerate anything.
     if (flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) {
+      Serial.println("[nano] usb: NO_CLIENTS -> device_free_all");
       usb_host_device_free_all();
     }
   }
@@ -230,11 +198,9 @@ static void usb_lib_task(void*) {
 
 static void usb_kbd_setup() {
   g_usb_q = xQueueCreate(32, sizeof(UsbReport));
-  // Nano has fixed USB-A 5 V (no IO expander). The Tab5 line below used
-  // M5.Power.setExtOutput(true, ext_USB) over I2C; on the Nano that shim is a
-  // no-op, and taking g_i2c_lock here only risks blocking on the shared bus.
-  // Power is always on, so nothing to enable.
-  xTaskCreatePinnedToCore(usb_lib_task, "usb_host", 4096, nullptr, 4, nullptr, 0);
+  // Nano has fixed USB-A 5 V (no IO expander); nothing to enable here.
+  // Priority 10 matches the verified BSP's usb_lib task.
+  xTaskCreatePinnedToCore(usb_lib_task, "usb_host", 4096, nullptr, 10, nullptr, 0);
 }
 
 // ---- the display task's side --------------------------------------------------------------------------------

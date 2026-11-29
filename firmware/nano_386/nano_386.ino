@@ -1171,25 +1171,25 @@ static void display_task(void*) {
 // ---- machine setup ------------------------------------------------------------------------------------------
 
 static bool sd_mount() {
-  // Nano: the card socket (GPIO 39-44) sits on the on-chip LDO VO4 / channel 4,
-  // not a GPIO switch like Tab5's IO expander. Arduino-ESP32 3.3.11's
-  // SD_MMC.begin() handles ch4 itself (see WiFi.h::nano_sd_power_on), so do NOT
-  // acquire the LDO here -- a pre-acquire makes begin()'s own acquire fail.
+  // Nano: GPIO 39-44 (SDMMC Slot0) is powered by GPIO45's P-FET (low = on) and
+  // the on-chip LDO VO4 / channel 4. Arduino-ESP32 3.3.11's SD_MMC.begin()
+  // does BOTH itself (BOARD_SDMMC_POWER_PIN=45 power pulse + LDO ch4 through
+  // host.pwr_ctrl_handle), matching the verified Waveshare BSP. Do NOT
+  // pre-acquire the LDO or drive GPIO45 here -- that makes begin() fail.
   nano_sd_power_on();   // no-op hook; power is set up inside SD_MMC.begin()
-  // Note: with NO card in the socket the init fails with
-  //   "sdmmc_init_ocr: send_op_cond returned 0x107 (ESP_ERR_TIMEOUT)" -> that is
-  //   the expected physical response, not a driver bug (the LDO errors
-  //   "esp_ldo_acquire_channel: already in use" are the real fault, fixed above).
-  // SD_MMC slot 0 on the P4's fixed pins (CLK43/CMD44/D0..D3=39..42), 4-bit HS
+
+  // Align with the verified BSP: mount ONCE. The old two-attempt path called
+  // SD_MMC.begin() again at 20 MHz after a failure, which leaves an already
+  // enumerated card in a bad state (sdmmc_init_sd_scr: send_scr 0x107), and
+  // tab5_restart() on WDT/PANIC reset reasons then produced an endless reboot
+  // loop with a flashing screen whenever a card failed to mount. A single
+  // attempt keeps the card state clean and lets the PC run without a disk.
+  // (The BSP additionally uses allocation_unit_size=64*1024; the Arduino
+  //  SD_MMC API does not expose it. A 32 GB FAT32 card mounts reliably on the
+  //  first try, so we keep the core's proven power/initialisation sequence
+  //  instead of replacing it with a hand-written IDF mount.)
   if (SD_MMC.begin("/sdcard", false, false, SDMMC_FREQ_HIGHSPEED)) return true;
-  if (SD_MMC.begin("/sdcard", false, false, SDMMC_FREQ_DEFAULT)) return true;
-  // After a software reset (a panic) the card can be missing until a fuller reset: tab5_restart's way finds it.
-  // Once (the reset reason is a watchdog's then): a Tab5 without a card goes on without one.
-  const esp_reset_reason_t r = esp_reset_reason();
-  if (r == ESP_RST_SW || r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT) {
-    Serial.println("SD card: not found after a restart: restarting more thoroughly");
-    tab5_restart();
-  }
+  Serial.println("SD card: mount failed (single attempt; no retry, no reboot)");
   return false;
 }
 

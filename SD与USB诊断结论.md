@@ -140,3 +140,15 @@ espressif__usb_host_hid` + Hub 支持移植进 `A/firmware/nano_386/`，替换 `
 - ⚠️ 工作区相对 `v1.0.0` 仍为脏（SD/USB 修复 + 本轮诊断产物尚未提交）。
 - ⚠️ `SD card: none` 与 `usb: 0 keyboards/mice` 仍是当前已知未解决项，两者均已定位到
   芯片/SDK 与组件缺失层面，非应用逻辑错误。
+
+## 追加（2026-11-29 晚）：结论更新
+
+- **SD 已解决**：换 32 GB FAT32 卡后稳定挂载（29832 MB），`cda.iso` 可见。
+  16 GB 卡的 `mount_to_vfs failed` + `send_scr 0x107` 是卡个体差异叠加
+  `sd_mount()` 二次 begin / `tab5_restart()` 重启循环；单次挂载改造后不再出现。
+  此前"SDMMC 数据阶段缺陷"的判断**仅限那张 16 GB 卡**，不是本板普遍缺陷。
+- **USB 已按方案 3 移植**：`espressif__usb_host_hid` 组件源码已进 sketch，
+  手写裸 client 与 SET_PROTOCOL 已删除；Arduino `libusb.a` 自带 hub 驱动，
+  无需移植 `espressif__usb`。启动顺序、root port 手动上电均已对齐 BSP。
+  软件侧全部到位，但设备连接事件仍未出现 —— 剩余为物理层/热插拔触发问题，
+  见 `编译状态报告.md` §9。
