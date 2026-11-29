@@ -1,0 +1,82 @@
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+I (288) mmu_psram: .rodata xip on psram
+I (297) mmu_psram: .text xip on psram
+I (299) hex_psram: psram CS IO is dedicated
+I (299) cpu_start: Multicore app
+I (739) esp_psram: SPI SRAM memory test OK
+I (749) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (749) cpu_start: Pro cpu start user code
+I (750) cpu_start: cpu freq: 400000000 Hz
+I (751) app_init: Application information:
+I (755) app_init: Project name:     esp32p4nano
+I (760) app_init: App version:      1
+I (763) app_init: Compile time:     Nov 23 2026 15:20:27
+I (768) app_init: ELF file SHA256:  da4ac956a...
+I (772) app_init: ESP-IDF:          v6.1.1
+I (776) efuse_init: Min chip rev:     v3.0
+I (780) efuse_init: Max chip rev:     v3.99 
+I (784) efuse_init: Chip rev:         v3.2
+I (788) heap_init: Initializing. RAM available for dynamic allocation:
+I (794) heap_init: At 4FF56130 len 00064E90 (403 KiB): RETENT_RAM
+I (800) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (805) heap_init: At 501080E0 len 00000020 (0 KiB): RTCRAM
+I (810) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM
+I (816) heap_init: At 30100278 len 00001D88 (7 KiB): SPM
+I (821) esp_psram: Adding pool of 32512K of PSRAM memory to heap allocator
+I (827) esp_psram: Adding pool of 62K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (838) esp_psram: Adding pool of 7K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (850) spi_flash: detected chip: gd
+I (853) spi_flash: flash io: qio
+I (856) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (862) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (869) sleep_clock: System sleep clock ICG setting initialization
+I (875) main_task: Started on CPU0
+I (878) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (885) main_task: Calling app_main()
+I (2389) USBPROBE: === IDF 6.1.1 USB HOST PROBE (Waveshare ESP32-P4-NANO) ===
+I (2449) USBPROBE: usb_host_install = 0 peripheral_map=0x3
+I (2449) USBPROBE: client_register = 0
+I (2549) USBPROBE: t= 0 bus devices=0 (err=0)
+I (3549) USBPROBE: NEW_DEV addr=1
+I (3549) USBPROBE: t= 1 bus devices=1 (err=0)
+I (4649) USBPROBE: t= 2 bus devices=1 (err=0)
+I (5749) USBPROBE: t= 3 bus devices=1 (err=0)
+I (6849) USBPROBE: t= 4 bus devices=1 (err=0)
+I (7949) USBPROBE: t= 5 bus devices=1 (err=0)
+I (9049) USBPROBE: t= 6 bus devices=1 (err=0)
+I (10149) USBPROBE: t= 7 bus devices=1 (err=0)
+I (11249) USBPROBE: t= 8 bus devices=1 (err=0)
+I (12349) USBPROBE: t= 9 bus devices=1 (err=0)
+I (13449) USBPROBE: t=10 bus devices=1 (err=0)
+I (14549) USBPROBE: t=11 bus devices=1 (err=0)
+I (15649) USBPROBE: t=12 bus devices=1 (err=0)
+I (16749) USBPROBE: t=13 bus devices=1 (err=0)
+I (17849) USBPROBE: t=14 bus devices=1 (err=0)
+I (18949) USBPROBE: t=15 bus devices=1 (err=0)
+I (20049) USBPROBE: t=16 bus devices=1 (err=0)
+I (21149) USBPROBE: t=17 bus devices=1 (err=0)
+I (22249) USBPROBE: t=18 bus devices=1 (err=0)
+I (23349) USBPROBE: t=19 bus devices=1 (err=0)
+I (24449) USBPROBE: t=20 bus devices=1 (err=0)
+I (25549) USBPROBE: t=21 bus devices=1 (err=0)
+I (26649) USBPROBE: t=22 bus devices=1 (err=0)
+I (27749) USBPROBE: t=23 bus devices=1 (err=0)
+I (28849) USBPROBE: t=24 bus devices=1 (err=0)
+I (29949) USBPROBE: t=25 bus devices=1 (err=0)
+I (31049) USBPROBE: t=26 bus devices=1 (err=0)
+I (32149) USBPROBE: t=27 bus devices=1 (err=0)
+I (33249) USBPROBE: t=28 bus devices=1 (err=0)
+I (34349) USBPROBE: t=29 bus devices=1 (err=0)
+I (35449) USBPROBE: t=30 bus devices=1 (err=0)
+I (36549) USBPROBE: t=31 bus devices=1 (err=0)
+I (37649) USBPROBE: t=32 bus devices=1 (err=0)
+I (38749) USBPROBE: t=33 bus devices=1 (err=0)
+I (39849) USBPROBE: t=34 bus devices=1 (err=0)
+I (40949) USBPROBE: t=35 bus devices=1 (err=0)
+I (42049) USBPROBE: t=36 bus devices=1 (err=0)
+I (43149) USBPROBE: t=37 bus devices=1 (err=0)
+I (44249) USBPROBE: t=38 bus devices=1 (err=0)
+I (45349) USBPROBE: t=39 bus devices=1 (err=0)
+I (46349) USBPROBE: === DONE (no reboot) ===
+I (46349) main_task: Returned from app_main()

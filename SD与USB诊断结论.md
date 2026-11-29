@@ -175,3 +175,20 @@ Type-A VBUS 对 GND），并确认是否接了外部 5V 或 PoE；② 若供电�
 ESP-IDF 原生 USB Host 例程验证，以区分「Arduino core 3.3.11 对 P4 HS Host
 支持不全」（官方已注明 Arduino 适配有限）与硬件问题。
 HID 组件移植本身正确且无害，保留。
+
+---
+
+## 终局更正（同日晚，用户确认「有电」后）
+
+**上文「剩余唯一方向：Type-A 的 VBUS 5 V 供电 / HS PHY 物理层」已被实测推翻。**
+
+1. 用户确认键鼠有电；官方原理图 `ESP32-P4-NANO.pdf` 亦证实 VBUS_OUT 由
+   DIO7003HEST5（EN 常上拉）固定输出，无 GPIO/跳线控制。
+2. **ESP-IDF 6.1.1 原生 USB Host 探针在同一块板、同一根线、同一套键鼠下
+   `NEW_DEV addr=1`、`bus devices=1` 持续 39 次** → 物理层完全正常。
+3. Arduino core 3.3.11 的 `libusb.a` 为旧代组件（换 IDF 6.1.1 库时链接缺
+   `usb_dwc_hal_get_xfer_size_limit` / `usb_new_phy` / `usb_del_phy`）；
+   手动配 UTMI HS PHY 成功仍 0 设备 → 缺陷在旧版 host 栈内部。
+
+→ **根因：Arduino-ESP32 3.3.11 预编译 USB Host 库不支持 ESP32-P4 HS Host。**
+完整证据、官方仓库评估与三条修复路径见 `USB根因定位与官方源码对照.md`。

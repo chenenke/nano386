@@ -52,3 +52,9 @@ __pycache__/
 
 # arduino-cli sketch-local build caches
 **/usb_probe/build/
+**/usb_phy_probe/build/
+
+# ---- USB 根因诊断：本机保留但不入库的大体积资料 ----
+tools/ESP32-P4-NANO_Demo.zip
+release/probe_phy/
+release/probe_idflib/
