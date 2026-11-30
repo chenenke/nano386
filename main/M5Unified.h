@@ -22,6 +22,9 @@
 #include <Preferences.h>
 #include <esp_lcd_panel_ops.h>
 #include <driver/i2s_std.h>
+#ifdef BOARD_BACKLIGHT_GPIO
+#include <driver/ledc.h>
+#endif
 #include <sys/time.h>
 #include <time.h>
 
@@ -142,17 +145,46 @@ public:
     setPanel(&_panel);
   }
 
-  // M5GFX's setBrightness() goes through M5Unified's power callbacks; on the
-  // Nano the backlight is an on-chip LDO at I2C 0x45/0x96. The LDO answers only at
-  // 100 kHz (the BSP adds its device with that clock); at the bus's 400 kHz it NACKs
-  // the register write -- brightness never worked until this. The clock is restored after.
+  // M5GFX's setBrightness() goes through M5Unified's power callbacks. Two kinds of backlight:
+  //  - I2C LDO (Nano): an on-chip LDO at 0x45/0x96 that answers only at 100 kHz (the BSP adds
+  //    its device with that clock); at 400 kHz it NACKs -- brightness never worked before this.
+  //  - PWM boost (OSPTek etc., BOARD_BACKLIGHT_GPIO): a SY7200 constant-current boost whose
+  //    EN pin is a plain GPIO driven by LEDC; leaving it floating makes the whole panel flicker.
   void setBrightness(uint8_t brightness) {
+#ifdef BOARD_BACKLIGHT_GPIO
+    static bool _pwm = false;
+    if (!_pwm) {   // once: the channel up, SY7200's EN kept from floating
+      const ledc_channel_config_t ch = {
+        .gpio_num = BOARD_BACKLIGHT_GPIO,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = LEDC_CHANNEL_0,
+        .intr_type = LEDC_INTR_DISABLE,
+        .timer_sel = LEDC_TIMER_0,
+        .duty = 0,
+        .hpoint = 0,
+        .flags = { .output_invert = 0 },
+      };
+      ledc_timer_config_t tim = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .duty_resolution = LEDC_TIMER_8_BIT,
+        .freq_hz = 20000,
+        .clk_cfg = LEDC_AUTO_CLK,
+      };
+      ledc_timer_config(&tim);
+      ledc_channel_config(&ch);
+      _pwm = true;
+    }
+    uint32_t d = (uint32_t)brightness * 255u / 255u;   // 0..255 duty in 8-bit resolution
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, d ? (d < 8 ? 8 : d) : 0);  // never deep-dim into flicker
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0);
+#else
     uint8_t v = (uint8_t)(255u * (unsigned)brightness / 255u);
     Wire.setClock(100000);
     Wire.beginTransmission(BOARD_BACKLIGHT_ADDR);
     Wire.write(BOARD_BACKLIGHT_REG); Wire.write(v);
     Wire.endTransmission();
     Wire.setClock(BOARD_I2C_FREQ);
+#endif
   }
   void brightness(uint8_t b) { setBrightness(b); }
 };
@@ -168,10 +200,65 @@ class NanoTouch {
 public:
   struct Point { int16_t x, y; };
 private:
-  enum Chip { NONE, TDDI, GT911 } _chip = NONE;
+  enum Chip { NONE, TDDI, GT911, TDDI_DIRECT } _chip = NONE;
   NanoI2C* _i2c;
   Point _points[5]; size_t _n = 0;
   static constexpr int PAD = (BOARD_PANEL_H - 720) / 2;   // 40
+
+#ifdef BOARD_TOUCH_TDDI_DIRECT
+  // The OSPTek-style JD9366 TDDI (0x68): the vendor's esp_lcd_touch_jd9366 talks to
+  // it with plain 32-bit register reads after a two-write "backdoor" unlock -- no
+  // magic preamble per read (the Nano's panel is the one that wedges the bus).
+  bool tddiReg32Read(uint32_t reg, uint8_t* buf, size_t len) {
+    Wire.beginTransmission(BOARD_TOUCH_TDDI_ADDR);
+    Wire.write((uint8_t)(reg >> 24)); Wire.write((uint8_t)(reg >> 16));
+    Wire.write((uint8_t)(reg >> 8));  Wire.write((uint8_t)reg);
+    if (Wire.endTransmission(false) != 0) return false;
+    if ((size_t)Wire.requestFrom((int)BOARD_TOUCH_TDDI_ADDR, (int)len, (int)true) != len) return false;
+    for (size_t i = 0; i < len; ++i) buf[i] = Wire.read();
+    return true;
+  }
+  bool tddiReg32Write(uint32_t reg, uint8_t val) {
+    Wire.beginTransmission(BOARD_TOUCH_TDDI_ADDR);
+    Wire.write((uint8_t)(reg >> 24)); Wire.write((uint8_t)(reg >> 16));
+    Wire.write((uint8_t)(reg >> 8));  Wire.write((uint8_t)reg);
+    Wire.write(val);
+    return Wire.endTransmission() == 0;
+  }
+  bool probeTDDIDirect() {
+    uint8_t id[2] = {0};
+    if (!tddiReg32Read(0x40008076, id, 2)) return false;          // the chip's ID register
+    if (((id[1] << 8) | id[0]) != 0x9032) return false;           // JD9366T_ID
+    if (!tddiReg32Write(0x40008004, 0xA5)) return false;          // backdoor: unlock
+    if (!tddiReg32Write(0x40008081, 0x00)) return false;          // backdoor: enter
+    delay(10);                                                    // the vendor waits 10 ms
+    Serial.printf("[nano] touch: JD9366 TDDI direct (id %04x)\n", (id[1] << 8) | id[0]);
+    return true;
+  }
+  void readTDDIDirect() {
+    // The vendor's protocol: send {20 02 11 20}, then read 80 bytes. Point 0's
+    // validity flag is buf[0]; points start at byte 3, 5 bytes each:
+    // {x_area, x, y_area, y, fix}. Coordinate = area * 255 + offset.
+    uint8_t b[80] = {0};
+    Wire.beginTransmission(BOARD_TOUCH_TDDI_ADDR);
+    static const uint8_t cmd[4] = {0x20, 0x02, 0x11, 0x20};
+    Wire.write(cmd, 4);
+    if (Wire.endTransmission(false) != 0) { _n = 0; return; }
+    if ((size_t)Wire.requestFrom((int)BOARD_TOUCH_TDDI_ADDR, 80, (int)true) != 80) { _n = 0; return; }
+    for (int i = 0; i < 80; ++i) b[i] = Wire.read();
+    if (b[0] == 0x00) { _n = 0; return; }   // no touch
+    _n = 0;
+    for (int i = 0; i < 5; ++i) {
+      const uint8_t xa = b[3 + i * 5], xo = b[4 + i * 5];
+      const uint8_t ya = b[5 + i * 5], yo = b[6 + i * 5];
+      if (xa > 100 || ya > 100) continue;   // the vendor's dirty-data filter
+      const int px = xa * 255 + xo, py = ya * 255 + yo;
+      if (px >= BOARD_PANEL_W || py >= BOARD_PANEL_H) continue;
+      _points[_n++] = {(int16_t)(py), (int16_t)(BOARD_PANEL_W - px - 1 - PAD)};
+      if (_n >= 5) break;
+    }
+  }
+#endif
 
   bool probe() {
     // NOTHING is probed on the NANO. Its panel is a TDDI (the JD9366's own touch at 0x68, and it
@@ -181,6 +268,9 @@ private:
     // then stopped answering -- the codec's "no answer on I2C", runtime brightness, and touch
     // itself, all dead since ever, were this. Until the backdoor protocol is implemented, the
     // panel's touch stays off (the USB mouse works the panel) and the bus stays healthy.
+#ifdef BOARD_TOUCH_TDDI_DIRECT
+    if (probeTDDIDirect()) { _chip = TDDI_DIRECT; return true; }
+#endif
     (void)_i2c;
     return false;
   }
@@ -220,6 +310,9 @@ public:
   void begin() { if (!probe()) Serial.println("[nano] touch: no controller found"); }
   void update() {
     if (_chip == NONE) { if (!probe()) { _n = 0; return; } }
+#ifdef BOARD_TOUCH_TDDI_DIRECT
+    if (_chip == TDDI_DIRECT) { readTDDIDirect(); return; }
+#endif
     if (_chip == TDDI) readTDDI(); else readGT911();
   }
   size_t getCount() const { return _n; }
