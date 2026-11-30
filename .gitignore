@@ -1,34 +1,23 @@
 # ============================================================================
-# Nano 路线 A 归档仓库：只保存「可运行的代码 + 文档 + 可烧录固件 + 关键证据」
-# 中间产物/大体积调试文件不入库，但保留在本机磁盘，重建方式见 迁移适配全过程.md
+# espos (ESP32-P4 386 PC) — ESP-IDF 工程
+# 仓库保存：源码 + 文档 + 已验证的稳定固件 + 关键证据日志
+# 中间产物/调试文件不入库（保留在本机磁盘即可重建）
 # ============================================================================
 
-# ---- 编译中间产物（418 MB，tools/build.sh 可完全重建）----
+# ---- ESP-IDF 构建产物 ----
 /build/
+**/build/
+managed_components/
 *.o
 *.a
 *.d
 *.map
-
-# ---- 顶层调试日志与工具链下载缓存（过程结论已写入文档）----
-/*.log
-/probe_verbose.log
-/esp32_index.json
-/package_esp32_index.json.orig
-/download_urls.json
-/tools_dl.txt
-*.orig
-
-# ---- 大体积二进制：可由编译重建 / 本机已另存 ----
 *.elf
-release/*_flashed.bin
-release/backup_*.bin
-firmware/backup/*.bin
-vendor/*.tar.xz
-vendor/tiny386-release/
+sdkconfig.old
 
-# ---- 上游参考仓库的 git 元数据（改名保留，避免被当成 submodule）----
-**/.git.upstream/
+# ---- 调试日志与工具链缓存（结论已写入 docs/）----
+*.log
+*.orig
 
 # ---- 保留的实机证据日志（negation 需在 *.log 之后）----
 !release/serial_boot.log
@@ -36,10 +25,21 @@ vendor/tiny386-release/
 !release/serial_boot3.log
 !release/serial_lane.log
 !release/serial_stable.log
+!release/serial_idf_wifi_c6_boot.log
+!release/serial_idf_wifi_c6_up.log
 !release/upload3.log
 !release/upload_lane.log
 !release/grab_panel.log
 !release/shot_emu.log
+
+# ---- 大体积二进制 ----
+release/*_flashed.bin
+release/backup_*.bin
+vendor/*.tar.xz
+vendor/tiny386-release/
+
+# ---- 上游参考仓库的 git 元数据（避免被当成 submodule）----
+**/.git.upstream/
 
 # ---- 杂项 ----
 .DS_Store
@@ -47,14 +47,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 
-# arduino-cli sketch-local build cache (sd_probe diagnostic)
-**/sd_probe/build/
-
-# arduino-cli sketch-local build caches
-**/usb_probe/build/
-**/usb_phy_probe/build/
-
-# ---- USB 根因诊断：本机保留但不入库的大体积资料 ----
+# ---- 本机私有资料（不开源）----
+/private/
 tools/ESP32-P4-NANO_Demo.zip
 release/probe_phy/
 release/probe_idflib/
+firmware/backup/*.bin
