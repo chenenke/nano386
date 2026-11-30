@@ -267,7 +267,9 @@ static void ui_refresh_status() {
     lv_obj_set_style_text_color(ui_wifi, lv_color_hex(C_INK), 0);
   } else switch (g_wifi) {
     case WIFI_DISABLED:
-      if (g_wifi_short)
+      if (g_wifi_absent)
+        lv_label_set_text(ui_wifi, "Not on this board yet\n(the C6's driver is not ported)");
+      else if (g_wifi_short)
         lv_label_set_text_fmt(ui_wifi, "Can't start: too little\nmemory (%u of %u KB)", g_wifi_short / 1000,
                               WIFI_NEEDS / 1000);   // (two lines of 24 fit)
       else if (g_guard_wifi)
@@ -947,7 +949,7 @@ static void ui_setup() {
   lv_obj_set_style_radius(top, 0, 0);
   lv_obj_set_style_pad_all(top, 0, 0);
   lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_t* title = ui_label(top, "TAB5 PC SETUP", &px_font_32, C_BLACK);
+  lv_obj_t* title = ui_label(top, "NANO386 PC SETUP", &px_font_32, C_BLACK);
   lv_obj_set_pos(title, 30, 12);
   lv_obj_t* sub = ui_label(top, "", &px_font_24, C_DEEP);
   lv_label_set_text_fmt(sub, "v%s", FIRMWARE_VERSION);

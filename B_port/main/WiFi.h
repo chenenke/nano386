@@ -1,30 +1,25 @@
-/* WiFi.h -- network shim for the Nano port (Route A).
+/* WiFi.h -- network shim for the Nano port (route B): the REAL ESP32-C6.
  *
- * ESP32-P4 has NO built-in WiFi. The Tab5 reaches WiFi through an ESP32-C6
- * over SDIO (esp-hosted). The Nano has the same C6 footprint but also has an
- * on-board IP101 RJ45 PHY, which is far simpler and already verified in the
- * local Nano ESP-IDF project. This shim keeps the original tab5-pc net.h /
- * web.h / settings_ui.h code 100% unchanged by mapping the Arduino WiFi API
- * onto the Ethernet link:
+ * The NANO carries an ESP32-C6-MINI-1 on SDMMC slot 1 (CLK=18, CMD=19,
+ * D0-D3=14-17, reset=GPIO54 -- esp_hosted's P4 EV-board defaults, matching
+ * this schematic), driven by IDF 6.1's esp_wifi_remote + espressif/esp_hosted
+ * (the same lanes the Waveshare factory firmware uses). This shim maps the
+ * Arduino WiFi API surface used by net.h / settings_ui.h / web.h onto the
+ * real esp_wifi_* API:
  *
- *   WiFi.mode()/begin()/setAutoReconnect()  -> start Ethernet + DHCP
- *   WiFi.status()                           -> WL_CONNECTED once an IP is set
- *   WiFi.localIP()                          -> the Ethernet IPv4 address
- *   WiFi.disconnect()/esp_wifi_start/stop() -> brief link down/up (no-op safe)
- *
- * Result: the web file manager works at http://<nano-ip>/ over the cable.
- * Wireless can be added later by dropping in the real esp-hosted WiFi.h;
- * the application code never needs to change.
+ *   WiFi.mode(WIFI_STA)  -> netif + esp_wifi_init/start (once; Arduino's lazy init)
+ *   WiFi.begin(s, p)     -> esp_wifi_set_config + esp_wifi_connect
+ *   WiFi.status()        -> event-driven (GOT_IP / DISCONNECTED reasons / ...)
+ *   WiFi.scanNetworks(true)/scanComplete()/SSID(i)/RSSI(i) -> esp_wifi async scan
+ * Ethernet is gone: its RMII REF_CLK (GPIO50) is taken by the USB Host (keybd/mice).
  */
 #pragma once
-#include "nano_board.h"
 #include <Arduino.h>
-#include <esp_netif.h>
-#include <esp_eth.h>
-#include <esp_eth_phy_ip101.h>   // managed component espressif__ip101
+#include <IPAddress.h>
+#include <esp_wifi.h>
+#include <esp_wifi_default.h>
 #include <esp_event.h>
-#include <esp_idf_version.h>
-#include <IPAddress.h>             // Arduino core's IPAddress (do not redefine)
+#include <esp_netif.h>
 #include "lwip/dns.h"
 #include "lwip/ip_addr.h"
 
@@ -33,44 +28,129 @@ enum wl_status_t {
   WL_SCAN_COMPLETED = 2, WL_CONNECTED = 3, WL_CONNECT_FAILED = 4,
   WL_CONNECTION_LOST = 5, WL_DISCONNECTED = 6, WL_CONNECTING = 7,
 };
-
-// Constants used by net.h / settings_ui.h. On the Nano there is no WiFi scan.
-#define WIFI_STA          1
-#define WIFI_SCAN_FAILED  (-2)
 #define WIFI_SCAN_RUNNING (-1)
-// WIFI_AUTH_OPEN comes from IDF's wifi_auth_mode_t; redefining it breaks that enum.
-// esp_wifi_start/stop are declared by the Arduino core's esp_wifi_remote headers;
-// do not redefine them here (the real symbols resolve to no-ops without C6).
+#define WIFI_SCAN_FAILED  (-2)
+#ifndef WIFI_STA
+#define WIFI_STA WIFI_MODE_STA
+#endif
+
+// ---- the state the WiFi events keep --------------------------------------------------------------------------
+static volatile wl_status_t g_nw_state = WL_DISCONNECTED;
+static esp_ip4_addr_t g_nw_ip = {};
+static bool g_nw_auto_reconnect = true;
+static volatile bool g_nw_connecting = false;   // a begin() was issued (not manually disconnected)
+static volatile bool g_nw_scan_running = false, g_nw_scan_failed = false;
+static wifi_ap_record_t* g_nw_aps = nullptr;
+static uint16_t g_nw_apn = 0;
+
+static void nw_event(void*, esp_event_base_t base, int32_t id, void* data) {
+  if (base == WIFI_EVENT) {
+    switch (id) {
+      case WIFI_EVENT_STA_START:
+        g_nw_state = WL_DISCONNECTED;
+        break;
+      case WIFI_EVENT_STA_CONNECTED:
+        g_nw_state = WL_IDLE_STATUS;   // waiting for its IP
+        break;
+      case WIFI_EVENT_STA_DISCONNECTED: {
+        const wifi_event_sta_disconnected_t* d = (const wifi_event_sta_disconnected_t*)data;
+        if (d->reason == WIFI_REASON_NO_AP_FOUND) g_nw_state = WL_NO_SSID_AVAIL;
+        else if (d->reason == WIFI_REASON_AUTH_FAIL || d->reason == WIFI_REASON_ASSOC_FAIL ||
+                 d->reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || d->reason == WIFI_REASON_HANDSHAKE_TIMEOUT)
+          g_nw_state = WL_CONNECT_FAILED;
+        else g_nw_state = WL_CONNECTION_LOST;
+        if (g_nw_connecting && g_nw_auto_reconnect) esp_wifi_connect();   // the driver reconnects
+        break;
+      }
+      case WIFI_EVENT_SCAN_DONE:
+        g_nw_scan_running = false;   // records fetched by scanComplete()
+        break;
+      default:
+        break;
+    }
+  } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+    const ip_event_got_ip_t* e = (const ip_event_got_ip_t*)data;
+    g_nw_ip = e->ip_info.ip;
+    g_nw_state = WL_CONNECTED;
+  }
+}
 
 class NanoWiFi {
   esp_netif_t* _netif = nullptr;
-  bool _started = false;
+  bool _inited = false;
 public:
-  // Arduino WiFi API surface used by tab5-pc -------------------------------
-  void mode(uint8_t) { /* Ethernet is always station-like; nothing to switch */ }
-  void setAutoReconnect(bool) { /* Ethernet reconnects at PHY level */ }
-  bool begin(const char*, const char*) { return start(); }
-  wl_status_t status(void) {
-    if (!_started || !_netif) return WL_DISCONNECTED;
-    esp_netif_ip_info_t ip{};
-    if (esp_netif_get_ip_info(_netif, &ip) == ESP_OK && ip.ip.addr != 0) return WL_CONNECTED;
-    return WL_CONNECTING;
+  // Arduino WiFi API surface used by tab5-pc ---------------------------------------------------------------
+  void mode(uint8_t) {
+    if (_inited) return;   // WiFi.mode(WIFI_STA) brings the stack up, once (net.h: wifi_enable)
+    (void)esp_netif_init();
+    (void)esp_event_loop_create_default();
+    _netif = esp_netif_create_default_wifi_sta();
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    esp_err_t e = esp_wifi_init(&cfg);
+    if (e != ESP_OK) { Serial.printf("[nano] wifi: esp_wifi_init=%d\n", (int)e); return; }
+    esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, nw_event, nullptr);
+    esp_event_handler_register(IP_EVENT, ESP_EVENT_ANY_ID, nw_event, nullptr);
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    esp_wifi_set_mode(WIFI_MODE_STA);
+    esp_wifi_start();   // the radio up, not joined; begin() joins
+    _inited = true;
   }
-  IPAddress localIP(void) {
-    esp_netif_ip_info_t ip{};
-    if (_netif && esp_netif_get_ip_info(_netif, &ip) == ESP_OK) return IPAddress(ip.ip.addr);
-    return IPAddress((uint32_t)0);
+  void setAutoReconnect(bool b) { g_nw_auto_reconnect = b; }
+  bool begin(const char* ssid, const char* pass) {
+    wifi_config_t c = {};
+    strlcpy((char*)c.sta.ssid, ssid ? ssid : "", sizeof(c.sta.ssid));
+    strlcpy((char*)c.sta.password, pass ? pass : "", sizeof(c.sta.password));
+    c.sta.threshold.authmode = WIFI_AUTH_OPEN;   // accept anything, like Arduino (open networks included)
+    if (esp_wifi_set_config(WIFI_IF_STA, &c) != ESP_OK) return false;
+    g_nw_connecting = true;
+    g_nw_state = WL_CONNECTING;
+    return esp_wifi_connect() == ESP_OK;
   }
-  void setSleep(bool) { /* no modem sleep on Ethernet */ }
-  void disconnect(bool = false, bool = false) { /* keep DHCP; see stop() */ }
-  // WiFi scan API: Nano is Ethernet-only; report "no APs" so the settings UI
-  // degrades gracefully instead of crashing (it just shows a scan-failed hint).
-  int16_t scanNetworks(bool = false) { return WIFI_SCAN_FAILED; }
-  int scanComplete(void) { return -1; }
-  void scanDelete(void) {}
-  String SSID(int = 0) { return String(); }
-  int8_t RSSI(int = 0) { return -127; }
-  int encryptionType(int = 0) { return 0; }   // WIFI_AUTH_OPEN == 0 (Ethernet has no AP auth)
+  wl_status_t status(void) { return g_nw_state; }
+  IPAddress localIP(void) { return IPAddress(g_nw_ip.addr); }
+  void setSleep(bool off) { esp_wifi_set_ps(off ? WIFI_PS_MIN_MODEM : WIFI_PS_NONE); }   // arg = power save on
+  void disconnect(bool = false, bool = false) {
+    g_nw_connecting = false;   // off: stop joining (the stack stays up, like the Tab5)
+    esp_wifi_disconnect();
+    g_nw_state = WL_DISCONNECTED;
+  }
+  bool isStackUp(void) { return _inited; }
+
+  // WiFi scan: an asynchronous scan, the results kept for the accessors below (settings_ui.h's list)
+  int16_t scanNetworks(bool async = false) {
+    if (!_inited) return WIFI_SCAN_FAILED;   // the panel blocks scanning with Wi-Fi off anyway
+    free(g_nw_aps); g_nw_aps = nullptr; g_nw_apn = 0;
+    g_nw_scan_failed = false; g_nw_scan_running = true;
+    wifi_scan_config_t sc = {};
+    esp_err_t e = esp_wifi_scan_start(&sc, false);   // always async: WIFI_EVENT_SCAN_DONE collects
+    if (e != ESP_OK) { g_nw_scan_failed = true; g_nw_scan_running = false; return WIFI_SCAN_FAILED; }
+    if (!async) {
+      for (int i = 0; i < 150 && g_nw_scan_running; ++i) vTaskDelay(pdMS_TO_TICKS(20));
+      return (int16_t)scanComplete();
+    }
+    return 0;   // started; poll scanComplete()
+  }
+  int scanComplete(void) {
+    if (g_nw_scan_failed) return WIFI_SCAN_FAILED;
+    if (g_nw_scan_running) return WIFI_SCAN_RUNNING;
+    if (g_nw_aps) return g_nw_apn;   // the results already fetched, still readable
+    uint16_t n = 0;
+    if (esp_wifi_scan_get_ap_num(&n) != ESP_OK || n == 0) return 0;   // nothing pending: none found
+    g_nw_aps = (wifi_ap_record_t*)malloc(n * sizeof(wifi_ap_record_t));
+    esp_wifi_scan_get_ap_records(&n, g_nw_aps);   // consumes them; ours now
+    g_nw_apn = n;
+    return g_nw_apn;
+  }
+  void scanDelete(void) {
+    free(g_nw_aps); g_nw_aps = nullptr; g_nw_apn = 0; g_nw_scan_failed = false;
+  }
+  String SSID(int i) { return (g_nw_aps && (uint16_t)i < g_nw_apn) ? String((char*)g_nw_aps[i].ssid) : String(); }
+  int8_t RSSI(int i) { return (g_nw_aps && (uint16_t)i < g_nw_apn) ? g_nw_aps[i].rssi : -127; }
+  int encryptionType(int i) { return (g_nw_aps && (uint16_t)i < g_nw_apn) ? (int)g_nw_aps[i].authmode : 0; }
+  int8_t RSSI(void) {   // the joined network's (the panel's status line)
+    wifi_ap_record_t ap = {};
+    return esp_wifi_sta_get_ap_info(&ap) == ESP_OK ? ap.rssi : -127;
+  }
   // DNS helpers used by the serial "dns <host>" debug command.
   int hostByName(const char* name, IPAddress& out) {
     if (!name || !*name) return 0;
@@ -82,78 +162,29 @@ public:
     return 0;
   }
   IPAddress dnsIP(uint8_t = 0) {
+    esp_netif_t* def = esp_netif_get_default_netif();
     esp_netif_dns_info_t d{};
-    if (_netif && esp_netif_get_dns_info(_netif, ESP_NETIF_DNS_MAIN, &d) == ESP_OK)
+    if (def && esp_netif_get_dns_info(def, ESP_NETIF_DNS_MAIN, &d) == ESP_OK)
       return IPAddress((uint32_t)d.ip.u_addr.ip4.addr);
     return IPAddress((uint32_t)0);
-  }
-  bool start(void) {
-    if (_started) return true;
-    esp_netif_config_t cfg = ESP_NETIF_DEFAULT_ETH();
-    _netif = esp_netif_new(&cfg);
-    if (!_netif) return false;
-    // Nano RMII pinout (verified in the Nano IDF project):
-    // MDC=31, MDIO=52, PHY RST=51, IP101 at auto address, RMII ref clock input.
-    eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
-    eth_esp32_emac_config_t emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
-    emac_config.smi_gpio.mdc_num = NANO_ETH_MDC;
-    emac_config.smi_gpio.mdio_num = NANO_ETH_MDIO;
-    eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
-    phy_config.phy_addr = ESP_ETH_PHY_ADDR_AUTO;
-    phy_config.reset_gpio_num = NANO_ETH_RST;
-    esp_eth_mac_t* mac = esp_eth_mac_new_esp32(&emac_config, &mac_config);
-    esp_eth_phy_t* phy = esp_eth_phy_new_ip101(&phy_config);
-    esp_eth_config_t eth_config = ETH_DEFAULT_CONFIG(mac, phy);
-    esp_eth_handle_t eth = nullptr;
-    if (esp_eth_driver_install(&eth_config, &eth) != ESP_OK) { _started = false; return false; }
-    if (esp_netif_attach(_netif, esp_eth_new_netif_glue(eth)) != ESP_OK) { _started = false; return false; }
-    esp_netif_dhcpc_start(_netif);
-    esp_eth_start(eth);
-    _started = true;
-    Serial.printf("[nano] Ethernet up (IP101, MDC %d / MDIO %d / RST %d)\n",
-                  NANO_ETH_MDC, NANO_ETH_MDIO, NANO_ETH_RST);
-    return true;
   }
 };
 
 extern NanoWiFi WiFi;
 
-// guest_net.h calls Network.begin() to make sure lwIP is up before the PC's
-// NAT bridge starts. The ESP32-P4 has NO WiFi radio, so Arduino never calls
-// esp_netif_init()/tcpip_init() at boot (unlike WiFi-enabled chips). Without
-// it, guest_net_start()'s tcpip_callback() asserts "Invalid mbox" and the
-// board reboot-loops. Initialise the stack here and start the IP101 link.
+// guest_net.h calls Network.begin() to make sure lwIP is up before the PC's NAT bridge starts.
+// The real netif comes with WiFi.mode() (above); this only seeds lwIP early, idempotent.
 class NanoNetwork {
 public:
   bool begin(void) {
     (void)esp_netif_init();
     (void)esp_event_loop_create_default();
-    // Ethernet intentionally skipped: the Type-A USB Host (HS PHY) reserves GPIO50,
-    // which the RMII REF_CLK needs (IDF 6.1.1 ETH_ESP32_EMAC_DEFAULT_CONFIG hardcodes
-    // clock_gpio=50 on P4). Keyboard/mouse wins. WiFi comes later via the on-board
-    // ESP32-C6 (esp-hosted); the panel degrades gracefully ("no network").
-    Serial.printf("[nano] Ethernet disabled (GPIO50 shared with USB Host)\n");
     return true;
   }
 };
 extern NanoNetwork Network;
 
-// ESP-IDF 5.x/6.x compatibility: IPAddress had operator uint32_t changes; net.h
-// only calls toString(), so the shim above is sufficient.
-
 // ---- SD card power: on-chip LDO channel 4 (VO4) --------------------------
-// DO NOT acquire LDO ch4 here. Arduino-ESP32 3.3.11's SD_MMC.begin() already
-// does it internally: its constructor sets _power_channel = BOARD_SDMMC_POWER_CHANNEL
-// (= 4 for esp32p4), and begin() calls ldoSdmmcPrepareAcquire(4) to release the
-// periman-owned VO4 handle, then sd_pwr_ctrl_new_on_chip_ldo(4) to take it over.
-//
-// The old hand-written acquire here ran *before* begin() and grabbed ch4 without
-// going through that hand-off, so begin()'s own acquire failed with
-//   "esp_ldo_acquire_channel: already in use by others or not adjustable"
-// and the mount fell through to "SD card: none". Verified against the Waveshare
-// BSP (bsp_sdcard_mount(): exactly one sd_pwr_ctrl_new_on_chip_ldo(4) call).
-// DSI PHY uses ch3 (2500 mV), SD uses ch4 (3300 mV) -- no real channel conflict.
-inline bool nano_sd_power_on(void) {
-  return true;  // handled by SD_MMC.begin(); kept as a no-op hook for the call site
-}
-
+// Handled inside SD_MMC.begin() of the arduino_compat shim (it releases/reacquires
+// the periman-owned VO4 handle the same way Arduino-ESP32 3.3.11 does). No-op here.
+inline bool nano_sd_power_on(void) { return true; }

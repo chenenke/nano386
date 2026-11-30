@@ -51,9 +51,15 @@ static void wifi_setup() { wifi_load(); }
 
 // Switch WiFi on (joining the saved network, if any) or off. The stack, once up, stays up (this firmware doesn't
 // take ESP-Hosted down and up again): off stops the radio only.
+static bool g_wifi_absent = false;   // the NANO's ESP32-C6 is driven now: esp_wifi_remote + esp_hosted
+
 static void wifi_enable(bool on) {
   if (on == (g_wifi != WIFI_DISABLED)) return;
   if (on) {
+    if (g_wifi_absent) {   // say the truth on the panel, not "too little memory"
+      Serial.println("wifi: unavailable on this board (C6 not ported yet)");
+      return;
+    }
     if (!g_wifi_ready) {
       // (start_guard.h) with too little of it Wi-Fi's driver stops as it starts, and the Tab5 restarts
       const unsigned dma = heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);

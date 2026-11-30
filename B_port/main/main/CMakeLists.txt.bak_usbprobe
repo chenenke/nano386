@@ -1,2 +1,0 @@
-idf_component_register(SRCS "main.c" "usb_input.c" "ui.c" "plc.c" "s7_client.c"
-                       INCLUDE_DIRS ".")

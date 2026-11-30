@@ -18,6 +18,9 @@ idf_component_register(
            espressif__usb
            espressif__usb_host_hid
            lvgl__lvgl
+           esp_wifi
+           espressif__esp_wifi_remote
+           espressif__esp_hosted
            esp_driver_ppa
            esp_mm
            esp_lcd

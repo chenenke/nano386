@@ -12,7 +12,9 @@
 // GUARD_HANG_US is ended as a crash (abort), which the row above counts.
 static constexpr int GUARD_NO_WIFI = 2, GUARD_NO_PC = 4;
 static constexpr int64_t GUARD_GOOD_MS = 30000;
-static constexpr unsigned WIFI_NEEDS = 130000;   // bytes: 122 KB crashed, 127 KB started but joined nothing, 135 KB works
+static constexpr unsigned WIFI_NEEDS = 0;   // (Tab5, esp_hosted 1.x: 122 KB crashed, 127 KB started, 135 KB worked.)
+// NANO B: esp_hosted 2.x pays its DMA buffers at BOOT, leaving ~1.5 KB "free" here, so this pre-check is
+// meaningless; NanoWiFi::mode() (main/WiFi.h) reports the real init outcome instead.
 static int g_crashes = 0;            // crashes in a row before this start
 static bool g_guard_wifi = false;    // this start: Wi-Fi left off for them
 static bool g_guard_pc = false;      // this start: the PC left off for them
