@@ -1,0 +1,366 @@
+ESP-ROM:esp32p4-eco7-20260109
+Build:Jan  9 2026
+rst:0x1 (POWERON),boot:0x10f (SPI_FAST_FLASH_BOOT)
+SPI mode:DIO, clock div:1
+load:0x4ffb60d0,len:0x10b4
+load:0x4ffab2c0,len:0xe5c
+load:0x4ffadfc0,len:0x355c
+entry 0x4ffab2c0
+I (613) hex_psram: vendor id    : 0x0d (AP)
+I (613) hex_psram: Latency      : 0x01 (Fixed)
+I (613) hex_psram: DriveStr.    : 0x00 (25 Ohm)
+I (614) hex_psram: dev id       : 0x03 (generation 4)
+I (619) hex_psram: density      : 0x07 (256 Mbit)
+I (623) hex_psram: good-die     : 0x06 (Pass)
+I (627) hex_psram: SRF          : 0x02 (Slow Refresh)
+I (632) hex_psram: BurstType    : 0x00 ( Wrap)
+I (636) hex_psram: BurstLen     : 0x03 (2048 Byte)
+I (641) hex_psram: BitMode      : 0x01 (X16 Mode)
+I (645) hex_psram: Readlatency  : 0x04 (14 cycles@Fixed)
+I (650) hex_psram: DriveStrength: 0x00 (1/1)
+I (654) MSPI Timing: Enter psram timing tuning
+I esp_psram: Found 32MB PSRAM device
+I esp_psram: Speed: 200MHz
+I (904) mmu_psram: .rodata xip on psram
+I (1002) mmu_psram: .text xip on psram
+I (1004) hex_psram: psram CS IO is dedicated
+I (1004) cpu_start: Multicore app
+I (1397) esp_psram: SPI SRAM memory test OK
+I (1407) cpu_start: GPIO 38 and 37 are used as console UART I/O pins
+I (1407) cpu_start: Pro cpu start user code
+I (1407) cpu_start: cpu freq: 400000000 Hz
+I (1409) app_init: Application information:
+I (1413) app_init: Project name:     nano386_idf
+I (1417) app_init: App version:      1
+I (1421) app_init: Compile time:     Nov 30 2026 11:04:32
+I (1426) app_init: ELF file SHA256:  3784c2025...
+I (1430) app_init: ESP-IDF:          v6.1.1-dirty
+I (1435) efuse_init: Min chip rev:     v3.0
+I (1439) efuse_init: Max chip rev:     v3.99 
+I (1443) efuse_init: Chip rev:         v3.2
+I (1447) heap_init: Initializing. RAM available for dynamic allocation:
+I (1453) heap_init: At 4FF8AB00 len 000304C0 (193 KiB): RETENT_RAM
+I (1459) heap_init: At 4FFBAFC0 len 00004BF0 (18 KiB): RAM
+I (1464) heap_init: At 501080E0 len 00000020 (0 KiB): RTCRAM
+I (1470) heap_init: At 50108180 len 00007E80 (31 KiB): RTCRAM
+I (1475) heap_init: At 30100278 len 00001D88 (7 KiB): SPM
+I (1480) esp_psram: Adding pool of 28672K of PSRAM memory to heap allocator
+I (1487) esp_psram: Adding pool of 33K of PSRAM memory gap generated due to end address alignment of irom to the heap allocator
+I (1498) esp_psram: Adding pool of 36K of PSRAM memory gap generated due to end address alignment of drom to the heap allocator
+I (1510) spi_flash: detected chip: gd
+I (1513) spi_flash: flash io: qio
+I (1516) host_init: ESP Hosted : Host chip_ip[18]
+I (1520) H_API: ESP-Hosted starting. Hosted_Tasks: prio:23, stack: 5120 RPC_task_stack: 5120
+I (1528) H_API: ** add_esp_wifi_remote_channels **
+I (1533) SD_HOST: src_freq_hz: 160000000
+I (1537) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (1543) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (1550) sleep_clock: System sleep clock ICG setting initialization
+I (1556) H_SDIO_DRV: sdio_data_to_rx_buf_task started
+I (1560) main_task: Started on CPU0
+I (1564) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (1571) main_task: Calling app_main()
+
+[nano386] ESP-IDF 6.1.1 build, starting application
+W (1661) dsi_hal: DPI clock adjusted from 76.00 MHz to 80.00 MHz, compensated hfp=86, compensated htotal=922
+W (1827) gpio: conflict found for GPIO[53]
+[nano] M5 shim ready: panel 800x1280, DSI 2-lane, I2C 7/8
+speaker: codec set up again
+clock: not set (serial: clock YYYY-MM-DD HH:MM:SS, in UTC)
+
+Tab5 PC 1.8.0 (reset reason 1, wakeup cause 0)
+W (1894) gpio: conflict found for GPIO[7]
+W (1897) gpio: conflict found for GPIO[8]
+[nano] usb_host_install: 0 (peripheral_map=0x3)
+[nano] hid_host_install: 0
+E (2301) lcd.dsi: esp_lcd_dpi_panel_get_frame_buffer(429): invalid frame buffer number
+[nano] hid: device proto=1 sub=1 addr=1 iface=0
+[nano] usb: HID keyboard addr=1 iface=0 connected
+[nano] hid: device proto=2 sub=1 addr=1 iface=1
+[nano] usb: HID mouse addr=1 iface=1 connected
+status: Tab5 PC | Starting...
+I (2358) SD_MMC: LDO ch4: ESP_OK
+I (2368) sdmmc_periph: SDMMC host controller already created, returning existing handle
+SD card: 29832 MB
+config: /sdcard/tiny386-dos.ini
+cd: drive cdc, /sdcard/cda.iso
+pc: 16384 KB RAM, 2048 KB video, 486 + FPU | hda /sdcard/dos/C.IMG | hdb - | hdc /sdcard/cda.iso | hdd - | fda - | fdb -
+ne2000: use null
+E (3085) system_api: 0 mac type is incorrect (not found)
+net: the PC's network 192.168.77.0/24 (routed to Wi-Fi while it is on)
+VBE modes up to 1024 x 768 (PSRAM free 5485112)
+cdc: /sdcard/cda.iso, raw access
+disk hda: /sdcard/dos/C.IMG at card sector 100512, raw access (mapped in 196 ms)
+rom bios.bin: built in, 131072 bytes
+rom vgabios.bin: built in, 39424 bytes
+start: DMA-capable internal RAM 64011 free before Wi-Fi
+I (3318) transport: Attempt connection with slave: retry[0]
+W (3322) H_SDIO_DRV: Reset slave using GPIO[54]
+I (3327) os_wrapper_esp: GPIO [54] configured
+[nano] hid report: proto=2 sub=1 len=8  b5 67 8a b4 10 36 09 60
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 00 00 00 00 00
+[nano] usb: probe client_register=0
+[nano] usb: bus devices=1 (err=0) [1 ]
+I (4851) sdio_wrapper: SDIO master: Slot 1, Data-Lines: 4-bit Freq(KHz)[40000 KHz]
+I (4851) sdio_wrapper: GPIOs: CLK[18] CMD[19] D0[14] D1[15] D2[16] D3[17] Slave_Reset[54]
+I (4855) sdio_wrapper: Queues: Tx[6] Rx[6] SDIO-Rx-Mode[1]
+I (4894) sdio_wrapper: Function 0 Blocksize: 512
+I (4894) sdio_wrapper: Function 1 Blocksize: 512
+I (4994) H_SDIO_DRV: Card init success, TRANSPORT_RX_ACTIVE
+I (4994) transport: set_transport_state: 1
+I (4994) transport: Waiting for esp_hosted slave to be ready
+I (5056) H_SDIO_DRV: SDIO Host operating in STREAMING MODE
+I (5056) H_SDIO_DRV: Open data path at slave
+I (5056) H_SDIO_DRV: Starting SDIO process rx task
+I (5064) H_SDIO_DRV: Received ESP_PRIV_IF type message
+I (5064) transport: Received INIT event from ESP32 peripheral
+I (5068) transport: EVENT: 12
+I (5071) transport: Identified slave [esp32c6]
+I (5075) transport: EVENT: 11
+I (5078) transport: capabilities: 0xd
+I (5081) transport: Features supported are:
+I (5085) transport: 	 * WLAN
+I (5088) transport: 	   - HCI over SDIO
+I (5091) transport: 	   - BLE only
+I (5095) transport: EVENT: 13
+W (5097) transport: Version mismatch: Host [2.13.0] > Co-proc [0.0.0] ==> Upgrade co-proc to avoid RPC timeouts
+W (5107) transport: Co-processor fw did not report transport size,
+W (5113) transport: and may not be compatible with host.
+W (5118) transport: Please update the co-processor firmware.
+I (5123) transport: ESP board type is : 13 
+
+W (5128) H_SDIO_DRV: co-processor's number of Tx buffers is not known
+W (5134) H_SDIO_DRV: rx buffers on host will be dynamically allocated: allocation attempt may fail
+I (5142) transport: Base transport is set-up, TRANSPORT_TX_ACTIVE
+I (5148) H_API: Transport active
+I (5151) transport: Slave chip Id[12]
+I (5155) transport: raw_tp_dir[-], flow_ctrl: low[60] high[80]
+I (5160) transport: transport_delayed_init
+I (5164) esp_cli: Registering command: crash
+I (5168) esp_cli: Registering command: reboot
+I (5172) esp_cli: Registering command: mem-dump
+I (5176) esp_cli: Registering command: task-dump
+I (5181) esp_cli: Registering command: cpu-dump
+I (5185) esp_cli: Registering command: heap-trace
+I (5189) esp_cli: Registering command: sock-dump
+I (5194) esp_cli: Registering command: host-power-save
+I (5198) hci_stub_drv: Host BT Support: Disabled
+I (5203) H_SDIO_DRV: Received INIT event
+I (5206) H_SDIO_DRV: Event type: 0x22
+I (5210) H_SDIO_DRV: Write thread started
+I (5556) RPC_WRAP: Coprocessor Boot-up
+wifi: on
+I (5794) RPC_WRAP: ESP Event: wifi station started
+jit: no memory, not used
+SeaBIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142616-runnervm0hi8g)
+BUILD: gcc: (Ubuntu 15.2.0-16ubuntu1) 15.2.0 binutils: (GNU Binutils for Ubuntu) 2.46
+Unable to unlock ram - bridge not found
+RamSize: 0x01000000 [cmos]
+Relocating init from 0x000e8100 to 0x00fb4f60 (size 45056)
+I (5817) H_API: esp_wifi_remote_connect
+=== PCI bus & bridge init ===
+PCI: pci_bios_init_bus_rec bus = 0x0
+=== PCI device probing ===
+Found 3 PCI devices (max PCI bus is 00)
+=== PCI new allocation pass #1 ===
+PCI: check devices
+=== PCI new allocation pass #2 ===
+PCI: IO: c000 - c00f
+PCI: 32: 0wifi: connecting to olaw
+000000001000000 - 00000000fec00000
+PCI: map device bdf=00:01.1  bar 4, addr 0000c000, size 00000010 [io]
+PCI: map device bdf=00:00.0  bar 0, addr fea00000, size 00200000 [mem]
+PCI: init bdf=00:00.0 id=1234:1111
+PCI: init bdf=00:01.0 id=8086:7000
+PIIX3/PIIX4 init: elcr=00 0c
+PCI: init bdf=00:01.1 id=8086:7010
+PCI: Using 00:00.0 for primary VGA
+No apic - only the main cpu is present.
+Copying PIR from 0x00fbfda0 to 0x000f3080
+Copying MPTABLE from 0x00006dd8/facdb0 to 0x000f2fa0
+Copying SMBIOS from 0x00006dd8 to 0x000f2e70
+Scan for VGA option rom
+Running option rom at c000:0003
+Start SeaVGABIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142618-runnervm0hi8g)
+VGABUILD: gcc: (Ubuntu 15.2.0-16ubuntu1) 15.2.0 binutils: (GNU Binutils for Ubuntu) 2.46
+enter vga_post:
+   a=00000000  b=0000ffff  c=00000000  d=0000ffff ds=0000 es=f000 ss=0000
+  si=00000000 di=00007d50 bp=00000000 sp=00006d6a cs=f000 ip=d2ce  f=0000
+VBE DISPI: bdf 00:00.0, bar 0
+VBE DISPI: lfb_addr=fea00000, size 2 MB
+Removing mode 106
+Removing mode 107
+Removing mode 118
+Removing mode 119
+Removing mode 11a
+Removing mode 11b
+Removing mode 11c
+Removing mode 11d
+Removing mode 11e
+Removing mode 11f
+Removing mode 144
+Removing mode 145
+Removing mode 147
+Removing mode 148
+Removing mode 149
+Removing mode 14a
+Removing mode 14b
+Removing mode 14c
+Removing mode 175
+Removing mode 176
+Removing mode 177
+Removing mode 178
+Removing mode 179
+Removing mode 17a
+Removing mode 17b
+Removing mode 17c
+Removing mode 17d
+Removing mode 17e
+Removing mode 17f
+Removing mode 180
+Removing mode 181
+Removing mode 182
+Removing mode 183
+Removing mode 184
+Removing mode 185
+Removing mode 186
+Removing mode 187
+Removing mode 188
+Removing mode 189
+Removing mode 18a
+Removing mode 18b
+Removing mode 18c
+Removing mode 18d
+Removing mode 18e
+Removing mode 18f
+Removing mode 190
+Removing mode 191
+Removing mode 192
+Removing mode 193
+Removing mode 194
+Removing mode 195
+Removing mode 196
+Removing mode 197
+Removing mode 198
+Removing mode 199
+Removing mode 19a
+Removing mode 19b
+Removing mode 19c
+Removing mode 19d
+Removing mode 19e
+Attempting to allocate 512 bytes lowmem via pmm call to f000:d38b
+pmm call arg1=0
+VGA stack allocated at ef570
+Turning on vga text mode console
+set VGA mode 3
+SeaBIOS (version rel-1.17.0-24-g28aa4634-dirty-20261125_142616-runnervm0hi8g)
+ATA controller 1 at 1f0/3f4/0 (irq 14 dev 9)
+ATA controller 2 at 170/374/0 (irq 15 dev 9)
+Searching bootorder for: HALT
+Found 0 lpt ports
+Found 0 serial ports
+ata0-0: TINY386 HARDDISK ATA-2 Hard-Disk (512 MiBytes)
+Searching bootorder for: /pci@i0cf8/*@1,1/drive@0/disk@0
+Searching bios-geometry for: /pci@i0cf8/*@1,1/drive@0/disk@0
+DVD/CD [ata1-0: TINY386 CD-ROM ATAPI-4 DVD/CD]
+Searching bootorder for: /pci@i0cf8/*@1,1/drive@1/disk@0
+Searching bios-geometry for: /pci@i0cf8/*@1,1/drive@1/disk@0
+i8042: use scancode set 1
+PS2 keyboard initialized
+All threads complete.
+Scan for option roms
+
+Press ESC for boot menu.
+
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=4
+I (8668) RPC_WRAP: ESP Event: Station mode: Connected
+I (8669) esp_wifi_remote: esp_wifi_internal_reg_rxcb: sta: 0x481b5210
+Searching bootorder for: HALT
+drive 0x000f2df0: PCHS=1040/16/63 translation=none LCHS=1024/16/63 s=1048576
+Space available for UMB: ca000-ee800, f0000-f2d80
+Returned 262144 bytes of ZoneHigh
+e820 map has 5 items:
+  0: 0000000000000000 - 000000000009fc00 = 1 RAM
+  1: 000000000009fc00 - 00000000000a0000 = 2 RESERVED
+  2: 00000000000f0000 - 0000000000100000 = 2 RESERVED
+  3: 0000000000100000 - 0000000001000000 = 1 RAM
+  4: 00000000fffc0000 - 0000000100000000 = 2 RESERVED
+Unable to lock ram - bridge not found
+enter handle_19:
+  NULL
+Booting from Hard Disk...
+Booting from 0000:7c00
+I (11886) esp_netif_handlers: sta ip: 172.16.10.24, mask: 255.255.255.0, gw: 172.16.10.1
+wifi: up, http://172.16.10.24/
+web: server started
+clock: NTP agrees with the RTC
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=4
+side panels: holiday
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=4
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fd 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fd ff ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fc 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fd ff ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fd 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 fe ff ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff 0f 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=8  b5 67 8a b4 10 36 09 60
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff ff ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff ff ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 02 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 05 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 06 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 07 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 08 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 08 f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 09 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0b f0 ff 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0a 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0b 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0b 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 17 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0c 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 18 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0b 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0b 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 14 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 09 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 14 30 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 09 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 08 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 0d 40 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 06 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 09 30 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 02 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 04 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 00 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 01 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 10 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 00 20 00 00 00 00
+[nano] hid report: proto=2 sub=1 len=7  02 00 ff 1f 00 00 00 00
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=501
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=1168
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=1334
+[nano] usb: stats kbd=1 mouse=1 reports=0 mouse_reports=1671
+I (49056) rpc_req: Scan start Req
+
+settings open
+I (51897) RPC_WRAP: ESP Event: StaScanDone
+[nano] usb: stats kbd=1 mouse=1 reports=6 mouse_reports=1948

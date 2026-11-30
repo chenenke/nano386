@@ -115,3 +115,24 @@ IDF 6.1.1 `ETH_ESP32_EMAC_DEFAULT_CONFIG()` 对 ESP32-P4 硬编码 `clock_config
 | --- | --- |
 | `A/release/nano386_idf_vmouse.bin` | 本轮稳定版（图标+虚拟鼠标+面板键+以太网停用），只烧 `0x10000` |
 | `A/release/serial_idf_vmouse_panel.log` | 面板交互实测日志（含 116 键盘/404 鼠标报文证据） |
+
+## 10. 第三轮交付（2026-11-30）：C6 WiFi 全通 + GitHub 推送 + 标题改名
+
+**GitHub 推送**：`github.com/chenenke/espos`（main + 全部 tag；SSH 公钥未登记，走 HTTPS 凭据管理器）。
+
+**C6 WiFi 移植完成，实机全链路验证通过**：扫描 ✓ → 连接（自动重连，`wifi: up, http://172.16.10.24/`）✓ → Web 管理页 ✓ → **大文件上传不重启 ✓**。
+
+关键事实与修复：
+1. 组件线（微雪 factory 同款）：`espressif/esp_wifi_remote >=1.6,<2.0` + `espressif/esp_hosted >=2.12,<3.0`，IDF 6.1.1 内建 esp_wifi remote Kconfig。板级零引脚修改：SDMMC slot 1（CLK18/CMD19/D0-3=14-17）+ C6 复位 GPIO54，与 esp_hosted P4 EV 板默认一致。
+2. `main/WiFi.h` 全重写：Arduino WiFi API → 真 esp_wifi_remote（事件驱动状态机、异步扫描、断线自动重连）；删除 `esp_wifi.h` no-op 垫片。
+3. **SD 卡与 C6 抢 slot 1**（P4 的 `SDMMC_HOST_DEFAULT()` 就是 slot 1！）：SD_MMC shim 显式 `host.slot = SDMMC_HOST_SLOT_0`（引脚 43/44/39-42 不变，与微雪 BSP 一致）。
+4. **上传崩溃根因**：C6 旧固件不报缓冲数 → host SDIO RX 缓冲动态分配 → 内部堆耗尽 → `assert sdio_drv.c:1326`。修复：`CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y`（P4 GDMA 直通 PSRAM，RX 缓冲优先 PSRAM）+ SDIO 队列 20→6。
+5. Tab5 时代 130KB DMA 预检查移除（esp_hosted 2.x 启动即付缓冲，事前检查无意义）；WIFI_NEEDS=0。
+6. 标题 `TAB5 PC SETUP` → `NANO386 PC SETUP`。
+7. **已知风险**：C6 出厂固件版本未上报（host 2.13 vs coproc 0.0.0，日志提示升级 co-proc 避免 RPC 超时）。目前功能正常；若日后遇到 RPC 超时，需按微雪 P4_C6_HOSTED_WIFI 指南重刷配套 C6 slave 固件。
+
+| 新交付物 | 说明 |
+| --- | --- |
+| `A/release/nano386_idf_wifi_c6.bin` | C6 WiFi 版稳定固件（含全部前序修复） |
+| `A/release/serial_idf_wifi_c6_up.log` | 上传大文件验证日志（零崩溃） |
+| `B/serial11.log` | C6 枚举 + 自动重连完整日志 |
