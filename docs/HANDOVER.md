@@ -17,6 +17,8 @@
 | `D:\hardware\esp32p4nano\A\` | **git 仓库** = 开源发布版（GitHub: `git@github.com:chenenke/espos.git`，main 分支）。B 的快照定期同步到 A（`main/`、`components/`、`sdkconfig*` 等） |
 | `D:\hardware\.workbuddy\memory\` | 历史工作日志（按日期），细节考古用 |
 
+> ⚠️ **易混淆点**：目录名 `A\`/`B\` 是早期探索阶段的遗留命名，**与"路线A/路线B"无关**——两条目录里都是路线 B（IDF 重写）的工程。记法：**B = Build（干活的地方），A = Archive/Publish（开源仓库）**。
+
 A 仓库结构（= B 的镜像 + 文档）：
 ```
 A/
