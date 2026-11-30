@@ -79,8 +79,10 @@ public:
     if (freq) Wire.setClock(freq);
     Wire.beginTransmission(addr); Wire.write(reg);
     bool ok = Wire.endTransmission(false) == 0;
+    size_t got = 0;
     if (ok) {
-      size_t got = Wire.requestFrom((int)addr, (int)len, (int)true);
+      got = Wire.requestFrom((int)addr, (int)len, (int)true);
+      ok = got == len;   // a short read is no answer: don't report zeros as a register's value
       for (size_t i = 0; i < len; ++i) buf[i] = got > i ? Wire.read() : 0;
     } else if (len) memset(buf, 0, len);
     if (freq) Wire.setClock(_freq);
@@ -141,12 +143,16 @@ public:
   }
 
   // M5GFX's setBrightness() goes through M5Unified's power callbacks; on the
-  // Nano the backlight is an on-chip LDO at I2C 0x45/0x96. Override it.
+  // Nano the backlight is an on-chip LDO at I2C 0x45/0x96. The LDO answers only at
+  // 100 kHz (the BSP adds its device with that clock); at the bus's 400 kHz it NACKs
+  // the register write -- brightness never worked until this. The clock is restored after.
   void setBrightness(uint8_t brightness) {
     uint8_t v = (uint8_t)(255u * (unsigned)brightness / 255u);
+    Wire.setClock(100000);
     Wire.beginTransmission(NANO_BACKLIGHT_ADDR);
     Wire.write(NANO_BACKLIGHT_REG); Wire.write(v);
     Wire.endTransmission();
+    Wire.setClock(NANO_I2C_FREQ);
   }
   void brightness(uint8_t b) { setBrightness(b); }
 };
@@ -168,9 +174,14 @@ private:
   static constexpr int PAD = (NANO_PANEL_H - 720) / 2;   // 40
 
   bool probe() {
-    if (_i2c->scanID(NANO_TOUCH_TDDI_ADDR)) { _chip = TDDI; return true; }
-    if (_i2c->scanID(NANO_TOUCH_GT911_ADDR)) { _chip = GT911; return true; }
-    if (_i2c->scanID(NANO_TOUCH_GT911_ALT))  { _chip = GT911; return true; }
+    // NOTHING is probed on the NANO. Its panel is a TDDI (the JD9366's own touch at 0x68, and it
+    // ACKs 0x5D/0x14 as well): its registers are reached only through the vendor's backdoor
+    // command (F2 AA 55 0F F0 68 first -- the touch notes), and any plain register read or address
+    // probe of it leaves the bus wedged: EVERYTHING on it (the ES8311 codec, the backlight LDO)
+    // then stopped answering -- the codec's "no answer on I2C", runtime brightness, and touch
+    // itself, all dead since ever, were this. Until the backdoor protocol is implemented, the
+    // panel's touch stays off (the USB mouse works the panel) and the bus stays healthy.
+    (void)_i2c;
     return false;
   }
   void readTDDI() {
@@ -269,43 +280,53 @@ class NanoSpeaker {
   bool _begun = false;
   static constexpr int QUEUE = 8;
 
-  void codecWrite(uint8_t reg, uint8_t val) {
+  bool codecWrite(uint8_t reg, uint8_t val) {
     Wire.beginTransmission(NANO_ES8311_ADDR);
-    Wire.write(reg); Wire.write(val); Wire.endTransmission();
+    Wire.write(reg); Wire.write(val);
+    return Wire.endTransmission() == 0;   // checked: a NACK means the codec is off the bus
   }
   bool codecSetup() {
-    // ES8311 minimal playback init: reset, slave mode, 16-bit, 44.1k from MCLK.
-    // Register map matches the Nano BSP's ES8311 configuration.
-    codecWrite(0x00, 0x80); delay(2); codecWrite(0x00, 0x00);   // reset
-    codecWrite(0x01, 0x2F); codecWrite(0x02, 0x2F);
-    codecWrite(0x03, 0x10); codecWrite(0x04, 0x00);
-    codecWrite(0x05, 0x00); codecWrite(0x06, 0x0A);
-    codecWrite(0x07, 0x0A); codecWrite(0x08, 0x00);
-    codecWrite(0x09, 0x00); codecWrite(0x0A, 0x0A);
-    codecWrite(0x0B, 0x0A); codecWrite(0x0D, 0x01);
-    codecWrite(0x10, 0x10); codecWrite(0x11, 0x02);
-    codecWrite(0x12, 0x00); codecWrite(0x13, 0x10);
-    codecWrite(0x14, 0x00); codecWrite(0x15, 0x00);
-    codecWrite(0x16, 0x03); codecWrite(0x17, 0x00);
-    codecWrite(0x18, 0x03); codecWrite(0x19, 0x00);
-    codecWrite(0x1A, 0x00); codecWrite(0x1B, 0x00);
-    codecWrite(0x1C, 0x00); codecWrite(0x1D, 0x00);
-    codecWrite(0x1E, 0x00); codecWrite(0x1F, 0x00);
-    codecWrite(0x20, 0x00); codecWrite(0x21, 0x07);
-    codecWrite(0x22, 0x03); codecWrite(0x23, 0x00);
-    codecWrite(0x25, 0x00); codecWrite(0x26, 0x00);
-    codecWrite(0x27, 0x00); codecWrite(0x28, 0x00);
-    codecWrite(0x29, 0x00); codecWrite(0x2A, 0x08);
-    codecWrite(0x2B, 0x00); codecWrite(0x2C, 0x00);
-    codecWrite(0x2D, 0x00); codecWrite(0x30, 0x10);
-    codecWrite(0x31, 0x00); codecWrite(0x32, 0x03);
-    codecWrite(0x33, 0x00); codecWrite(0x34, 0x00);
-    codecWrite(0x35, 0x00); codecWrite(0x36, 0x00);
-    codecWrite(0x37, 0x00); codecWrite(0x3A, 0x00);
-    codecWrite(0x3C, 0x00); codecWrite(0x3D, 0x00);
-    codecWrite(0x3E, 0x00); codecWrite(0x3F, 0x00);
-    codecWrite(0x40, 0x00); codecWrite(0x41, 0x00);
-    return true;
+    // ES8311 for playback, slave mode, MCLK from the P4 (256 x fs at 44.1 kHz): the register
+    // sequence of the BSP's es8311 driver (espressif/esp_codec_dev: es8311_open + es8311_start +
+    // I2S 16-bit + volume + unmute), the one the Nano's factory firmware uses. Register 0x32 is
+    // the DAC's volume, linear from -95.5 dB (0x00) to +32 dB (0xFF); the sequence this replaced
+    // left it at 0x03 -- silence, as good as no speaker at all.
+    bool ok = true;
+    ok &= codecWrite(0x0D, 0xFA);   // system, power up
+    ok &= codecWrite(0x44, 0x08);   // I2C noise immunity (the driver writes it twice on purpose)
+    ok &= codecWrite(0x44, 0x08);
+    ok &= codecWrite(0x01, 0x30);   // clock manager: clocks on, conservative first
+    ok &= codecWrite(0x02, 0x00);
+    ok &= codecWrite(0x03, 0x10);
+    ok &= codecWrite(0x16, 0x24);
+    ok &= codecWrite(0x04, 0x10);
+    ok &= codecWrite(0x05, 0x00);
+    ok &= codecWrite(0x0B, 0x00);
+    ok &= codecWrite(0x0C, 0x00);
+    ok &= codecWrite(0x10, 0x1F);
+    ok &= codecWrite(0x11, 0x7F);
+    ok &= codecWrite(0x00, 0x80);   // reset released, slave mode
+    ok &= codecWrite(0x01, 0x3F);   // MCLK taken from outside the chip
+    ok &= codecWrite(0x13, 0x10);
+    ok &= codecWrite(0x1B, 0x0A);
+    ok &= codecWrite(0x1C, 0x6A);
+    ok &= codecWrite(0x44, 0x58);   // the internal reference (ADCL + DACR)
+    // the DAC's path on (es8311_start, output mode):
+    ok &= codecWrite(0x0E, 0x02);
+    ok &= codecWrite(0x12, 0x00);   // the DAC enabled
+    ok &= codecWrite(0x14, 0x1A);
+    ok &= codecWrite(0x0D, 0x01);
+    ok &= codecWrite(0x15, 0x40);
+    ok &= codecWrite(0x37, 0x08);   // its ramp rate
+    ok &= codecWrite(0x45, 0x00);
+    ok &= codecWrite(0x09, 0x0C);   // the DAC's serial port: I2S format, 16-bit, on
+    ok &= codecWrite(0x0A, 0x0C);   // the ADC's too (idle, but matches the I2S stream)
+    ok &= codecWrite(0x31, 0x00);   // not muted
+    ok &= codecVol(_vol);           // the volume, at the codec (reg 0x32)
+    return ok;
+  }
+  bool codecVol(uint8_t v) {   // the DAC's volume register, linear -95.5 dB (0) .. +32 dB (0xFF)
+    return codecWrite(0x32, v);
   }
 public:
   struct config_t { uint32_t sample_rate = 44100; bool stereo = true; int task_pinned_core = 0; int task_priority = 5; };
@@ -334,19 +355,31 @@ public:
     _begun = true; return true;
   }
   size_t playRaw(const void* data, size_t len, uint32_t rate, bool /*suspend*/, int /*gain*/, uint8_t /*ch*/) {
+    // len counts 16-bit SAMPLES (M5Unified's playRaw semantics, as audio.h passes it: a stereo block
+    // of 1024 frames is 2048 samples); the channel takes bytes -- len * 4 read past every block.
     if (!_begun || !_tx) return 0;
     digitalWrite(NANO_AMP_EN, HIGH);
     size_t written = 0;
-    i2s_channel_write(_tx, data, len * 4, &written, pdMS_TO_TICKS(200));
+    i2s_channel_write(_tx, data, len * 2, &written, pdMS_TO_TICKS(200));
     return len;
   }
   int isPlaying(uint8_t) { return 0; }    // blocking writes: never more than one block queued
-  void setVolume(uint8_t v) { _vol = v; _p.putUChar("vol", v); }
+  void setVolume(uint8_t v) { _vol = v; codecVol(v); _p.putUChar("vol", v); }   // applied at the codec's DAC
   uint8_t getVolume(void) { return _vol; }
-  void tone(uint32_t freq, uint32_t duration, uint8_t ch = 0) {
-    const int n = 1024; int16_t buf[n];
-    for (int i = 0; i < n; ++i) buf[i] = (int16_t)(sinf(2.0f * PI * freq * i / _cfg.sample_rate) * 8000);
-    for (uint32_t t = 0; t < duration / 23; ++t) playRaw(buf, n / 2, _cfg.sample_rate, true, 1, ch);
+  void amp(bool on) { digitalWrite(NANO_AMP_EN, on ? HIGH : LOW); }   // the NS4150's enable (GPIO53)
+  bool restart() {   // the register sequence again (the I2S clocks running), as serial "spk restart"
+    if (!_begun) return false;
+    return codecSetup();
+  }
+  void tone(uint32_t freq, uint32_t duration, uint8_t ch = 0) {   // a test tone, stereo as the stream is
+    const int n = 512;   // frames per call
+    int16_t buf[n * 2];
+    for (int i = 0; i < n; ++i) {
+      const int16_t s = (int16_t)(sinf(2.0f * PI * freq * i / _cfg.sample_rate) * 12000);
+      buf[2 * i] = s; buf[2 * i + 1] = s;
+    }
+    const uint32_t ms = (uint32_t)((uint64_t)n * 1000 / _cfg.sample_rate);   // one call's worth
+    for (uint32_t t = 0; t < (duration + ms - 1) / ms; ++t) playRaw(buf, n * 2, _cfg.sample_rate, true, 1, ch);
   }
 };
 

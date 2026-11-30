@@ -1,5 +1,5 @@
 // Sound: the PC's speaker, Sound Blaster 16 and AdLib, mixed by tiny386 (mixer_callback, 44.1 kHz 16-bit stereo)
-// and played through the Tab5's speaker (M5Unified: ES8388 codec and amplifier).
+// and played through the Nano's speaker (the shim's NanoSpeaker: ES8311 codec, NS4150 amplifier on GPIO53).
 //
 // A task on core 0 pulls the mix a block at a time. The mixer has to run at the sound's real pace even when nothing
 // is heard: it is what drains the Sound Blaster's buffer, and programs wait for the interrupt that follows. So while
@@ -33,11 +33,10 @@ static bool g_spk_started = false;   // M5.Speaker began at boot (its I2S channe
 static int8_t g_codec_start = 0;     // the codec set up again at boot (audio_setup): 1 done, -1 no answer on I2C
 static bool audio_spk_restart();
 
-// The Tab5's amplifier (bit 1 of the PI4IOE5V6408 at 0x43, register 5, as M5Unified's Tab5 speaker callback); under
-// g_i2c_lock
+// The Nano's amplifier is the NS4150 on GPIO53 (NanoSpeaker::amp, under g_i2c_lock here); on the Tab5 it
+// was a bit of an IO expander, which the PC port carried over for a while
 static void audio_amp(bool on) {
-  if (on) M5.In_I2C.bitOn(0x43, 0x05, 0b00000010, 400000);
-  else M5.In_I2C.bitOff(0x43, 0x05, 0b00000010, 400000);
+  M5.Speaker.amp(on);
 }
 static volatile bool g_audio_quiet = false;   // the PC paused or off (side_ui.h): no sound, not even held notes
 
@@ -133,55 +132,38 @@ static void audio_start() {   // once the PC exists
   xTaskCreatePinnedToCore(audio_task, "audio", 4096, nullptr, 4, nullptr, 0);
 }
 
-// At every start (audio_setup) and serial "spk restart": the speaker codec (ES8388) set up again, its I2S stream
-// running on: powered down in order (muted, DAC and outputs off, chip off), then reset and configured as
-// M5Unified's Tab5 speaker callback does. A codec left running by a restart of the Tab5 or a flash starts the next
-// time from where it was, and once in a while all sound then crackled until the Tab5 was switched off. (Not
-// M5.Speaker's end() and begin(): begin takes its DMA buffers anew, and with Wi-Fi on there is no such RAM left: no
-// sound until the next start.)
+// At every start (audio_setup) and serial "spk restart": the speaker codec (the Nano's ES8311 at 0x18)
+// set up again, its I2S stream running on -- a codec left running by a restart of the Tab5 or a flash
+// starts the next time from where it was, and once in a while all sound then crackled until the Tab5 was
+// switched off. (The Tab5's ES8388 is gone with its board: the shim's NanoSpeaker::restart does it.)
 static bool audio_spk_restart() {
-  static constexpr uint8_t ES = 0x10;
-  static constexpr uint8_t setup[][2] = {   // (M5Unified.inl, the Tab5's _speaker_enabled_cb)
-    {0, 0x80}, {0, 0x00}, {0, 0x00}, {0, 0x0E}, {1, 0x00}, {2, 0x0A}, {3, 0xFF}, {4, 0x3C}, {5, 0x00}, {6, 0x00},
-    {7, 0x7C}, {8, 0x00}, {23, 0x18}, {24, 0x00}, {25, 0x20}, {26, 0x00}, {27, 0x00}, {28, 0x08}, {29, 0x00},
-    {38, 0x00}, {39, 0xB8}, {42, 0xB8}, {43, 0x08}, {45, 0x00}, {46, 0x21}, {47, 0x21}, {48, 0x21}, {49, 0x21}};
   xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
-  const bool amp = M5.In_I2C.readRegister8(0x43, 0x05, 400000) & 2;
+  const bool amp = digitalRead(NANO_AMP_EN);
   if (amp) audio_amp(false);
-  bool ok = M5.In_I2C.writeRegister8(ES, 25, 0x24, 400000);   // mute (soft ramp)
-  delay(1);
-  ok = M5.In_I2C.writeRegister8(ES, 4, 0xC0, 400000) && ok;   // DAC and outputs off
-  ok = M5.In_I2C.writeRegister8(ES, 2, 0xFF, 400000) && ok;   // chip off
-  delay(5);
-  for (auto& r : setup) ok = M5.In_I2C.writeRegister8(ES, r[0], r[1], 400000) && ok;
-  // the state machines reset and started (CHIPPOWER: F0, then as set): at the start the codec is set up before its
-  // clocks run, which starts them; set up while they run it stayed silent until this
-  ok = M5.In_I2C.writeRegister8(ES, 2, 0xF0, 400000) && ok;
-  delay(1);
-  ok = M5.In_I2C.writeRegister8(ES, 2, 0x0A, 400000) && ok;
+  const bool ok = M5.In_I2C.scanID(NANO_ES8311_ADDR) && M5.Speaker.restart();
   if (amp) audio_amp(true);
   xSemaphoreGive(g_i2c_lock);
   Serial.printf("speaker: codec %s\n", ok ? "set up again" : "didn't answer on I2C");
   return ok;
 }
 
-// serial "codec": the ES8388's registers (0-52, as hex), and the amplifier's bit (PI4IOE5V6408 0x43 register 5 bit 1)
+// serial "codec": the ES8311's readable registers, and the amplifier's pin. Only the registers the
+// official driver reads back are read: many of the chip's registers are write-only, and reading one
+// of those NACKs -- which looked, whole debugging sessions long, like "the codec doesn't answer on
+// I2C" while the bus was fine all along (reg 0x00 is write-only; the old loop started right there).
 static void audio_codec_report() {
-  uint8_t r[53] = {};
+  static const uint8_t regs[] = {0x09, 0x0A, 0x0D, 0x31, 0x32, 0x44};
+  uint8_t r[sizeof(regs)] = {};
   xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
   bool ok = true;
-  for (int i = 0; i < 53 && ok; ++i) ok = M5.In_I2C.readRegister(0x10, i, &r[i], 1, 400000);
-  const uint8_t io = M5.In_I2C.readRegister8(0x43, 0x05, 400000);
+  for (unsigned i = 0; i < sizeof(regs) && ok; ++i)
+    ok = M5.In_I2C.readRegister(NANO_ES8311_ADDR, regs[i], &r[i], 1, NANO_I2C_FREQ);
+  const bool amp_on = digitalRead(NANO_AMP_EN);
   xSemaphoreGive(g_i2c_lock);
   if (!ok) { Serial.println("codec: no answer on I2C"); return; }
-  for (int i = 0; i < 53; i += 16) {
-    char line[80];
-    int n = snprintf(line, sizeof line, "codec %02d:", i);
-    for (int k = i; k < i + 16 && k < 53; ++k) n += snprintf(line + n, sizeof line - n, " %02x", r[k]);
-    Serial.println(line);
-  }
+  Serial.printf("codec: 09=%02x 0a=%02x 0d=%02x 31=%02x 32=%02x 44=%02x\n", r[0], r[1], r[2], r[3], r[4], r[5]);
   Serial.printf("codec: amplifier %s, speaker %s (set up again at the start: %s), sound %s, volume %u\n",
-                io & 2 ? "on" : "off", g_spk_started ? "started" : "not started",
+                amp_on ? "on" : "off", g_spk_started ? "started" : "not started",
                 g_codec_start > 0 ? "yes" : g_codec_start < 0 ? "no answer" : "no", g_astats.on ? "playing" : "idle",
                 g_volume);
 }

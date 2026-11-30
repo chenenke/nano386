@@ -949,11 +949,11 @@ static void ui_setup() {
   lv_obj_set_style_radius(top, 0, 0);
   lv_obj_set_style_pad_all(top, 0, 0);
   lv_obj_remove_flag(top, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_t* title = ui_label(top, "NANO386 PC SETUP", &px_font_32, C_BLACK);
+  lv_obj_t* title = ui_label(top, "NANO386 SETUP", &px_font_32, C_BLACK);   // (was "NANO386 PC SETUP": it ran into the version)
   lv_obj_set_pos(title, 30, 12);
   lv_obj_t* sub = ui_label(top, "", &px_font_24, C_DEEP);
   lv_label_set_text_fmt(sub, "v%s", FIRMWARE_VERSION);
-  lv_obj_set_pos(sub, 380, 18);
+  lv_obj_set_pos(sub, 360, 18);
   ui_batt = ui_label(top, "", &px_font_24, C_BLACK);
   lv_obj_set_width(ui_batt, 700);
   lv_obj_set_style_text_align(ui_batt, LV_TEXT_ALIGN_RIGHT, 0);

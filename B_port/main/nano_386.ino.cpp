@@ -686,6 +686,29 @@ static void dump_screen(bool panel) {
 static volatile uint32_t g_reset_count, g_reset_ms;
 static char g_reset_regs[400];
 
+// The I2C bus watched: at boot everything on it answers, later the codec -- and the backlight with
+// it -- go quiet (serial "codec": "no answer"). Find the moment it happens, to find what does it:
+// every 500 ms the codec's and the backlight's addresses are probed, and a change is printed with
+// the time since boot. Serial "i2cwatch 0|1" (1: on, the default).
+static bool g_i2c_watch = true;
+static void i2c_watch_poll(int64_t now) {
+  static int64_t next = 0;
+  if (!g_i2c_watch || now < next) return;
+  next = now + 500000;
+  static uint8_t was = 0xFF;
+  uint8_t is = 0;
+  xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
+  if (M5.In_I2C.scanID(NANO_ES8311_ADDR)) is |= 1;
+  if (M5.In_I2C.scanID(NANO_BACKLIGHT_ADDR)) is |= 2;
+  xSemaphoreGive(g_i2c_lock);
+  if (is != was) {
+    if (was != 0xFF)
+      Serial.printf("[nano] i2c at %lld ms: codec %s, backlight %s\n", (long long)(now / 1000),
+                    is & 1 ? "ok" : "GONE", is & 2 ? "ok" : "GONE");
+    was = is;
+  }
+}
+
 static void handle_serial() {
   static String line;
   while (Serial.available()) {
@@ -994,19 +1017,31 @@ static void handle_serial() {
     } else if (line == "clock" || line.startsWith("clock ")) {   // clock [YYYY-MM-DD HH:MM:SS]: the Tab5's clock
       clock_command(line.length() > 6 ? line.substring(6) : String());
     } else if (line.startsWith("i2c ")) {   // i2c <addr> <reg> [<value>]: read or write a register on the internal I2C
-      unsigned a = 0, r = 0, v = 0;   // bus (codec 10, IO expanders 43/44, touch...), hex
+      unsigned a = 0, r = 0, v = 0;   // bus (codec 18, backlight LDO 45), hex
       const int n = sscanf(line.c_str() + 4, "%x %x %x", &a, &r, &v);
       if (n >= 2) {
+        // the backlight LDO answers only at 100 kHz (the BSP's device clock for it); the rest at the
+        // bus's 400 kHz. DO NOT probe the touch's addresses (68, 5d, 14): a plain read or even an
+        // address probe of them wedges the whole bus until a reset (see M5Unified.h's NanoTouch).
+        const uint32_t freq = a == NANO_BACKLIGHT_ADDR ? 100000 : NANO_I2C_FREQ;
         xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
-        const bool ok = n == 3 ? M5.In_I2C.writeRegister8(a, r, v, 400000) : true;
-        const uint8_t now = M5.In_I2C.readRegister8(a, r, 400000);
+        const bool ok = n == 3 ? M5.In_I2C.writeRegister8(a, r, v, freq) : true;
+        const uint8_t now = M5.In_I2C.readRegister8(a, r, freq);
         xSemaphoreGive(g_i2c_lock);
         Serial.printf("i2c %02x %02x: %s%02x\n", a, r, ok ? "" : "(write failed) ", now);
       }
     } else if (line == "codec") {   // the speaker codec's registers (audio.h)
       audio_codec_report();
+    } else if (line == "i2cwatch 0" || line == "i2cwatch 1") {   // the bus watch (above)
+      g_i2c_watch = line.endsWith("1");
+      Serial.printf("i2c watch %s\n", g_i2c_watch ? "on" : "off");
     } else if (line == "spk restart") {   // the speaker codec set up again, its sound running on (audio.h)
       audio_spk_restart();
+    } else if (line == "spk tone") {   // the whole output chain without the PC: 660 Hz for 1.5 s, then the codec's state
+      Serial.printf("spk tone: 660 Hz, 1.5 s (volume %u)\n", g_volume);
+      M5.Speaker.tone(660, 1500);
+      Serial.println("spk tone: done -- heard it?");
+      audio_codec_report();
     } else if (line == "beep") {   // a speaker check without the PC: the amplifier on, an 880 Hz tone on another channel
       xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
       Serial.printf("speaker started %d, volume %u (M5 %u)\n", g_spk_started, g_volume, M5.Speaker.getVolume());
@@ -1144,6 +1179,7 @@ static void display_task(void*) {
     usb_kbd_poll();
     battery_poll();
     touch_poll();
+    i2c_watch_poll(esp_timer_get_time());
     handle_serial();
     wifi_poll();
     clock_poll();

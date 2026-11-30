@@ -71,6 +71,7 @@ static lv_obj_t *g_sb_key[SB_N], *g_sb_icon[SB_N], *g_sb_text[SB_N], *g_sb_ring[
 static lv_obj_t *g_sl_power, *g_sl_disk, *g_sl_batt_icon, *g_sl_batt_text;
 static lv_obj_t *g_cd_drawer, *g_cd_label, *g_cd_name;
 static lv_obj_t *g_cam, *g_cam_flash, *g_cam_light;   // the camera (all of it), its flash's window, its light
+static lv_obj_t* g_side_cursor[2] = {nullptr, nullptr};   // the USB mouse's pointer over each panel (side_build makes)
 static int g_side_pressed = -1;    // the button under the finger (SB_N: anywhere, with the side panels off)
 static int64_t g_side_press_at = 0;
 static bool g_side_fired = false;  // the held button's action is done (until the finger lifts)
@@ -321,6 +322,18 @@ static void side_build() {
         lv_obj_set_pos(im, h.x, h.y);
         lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
       }
+    // the USB mouse's cursor over this panel (vmouse_side_poll moves it), made last so it draws over
+    // everything: the settings panel's cursor again (settings_ui.h), an open square of the accent
+    // colour. Not clickable: the side buttons take their presses by position (side_touch), not
+    // through LVGL, so nothing here can swallow a press anyway.
+    g_side_cursor[k] = lv_obj_create(scr);
+    lv_obj_set_size(g_side_cursor[k], 14, 14);
+    lv_obj_set_style_border_color(g_side_cursor[k], lv_color_hex(0xFFF35C), 0);
+    lv_obj_set_style_border_width(g_side_cursor[k], 3, 0);
+    lv_obj_set_style_bg_opa(g_side_cursor[k], LV_OPA_TRANSP, 0);
+    lv_obj_remove_flag(g_side_cursor[k], LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(g_side_cursor[k], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(g_side_cursor[k], LV_OBJ_FLAG_HIDDEN);
   }
   g_side_fresh = true;   // (side_show sets every part again)
   g_side_redraw = 3;
@@ -504,9 +517,64 @@ static void side_state_poll() {
   }
 }
 
+// The USB mouse's virtual pointer (usb_hid.h) clicks the side buttons too (the NANO screen has no touch):
+// its left button's edges become side_touch calls here, as a finger's do, from side_poll (the display task,
+// while the panel is closed). The pointer freezes while the button is held (usb_hid.h), so the press stays put.
+// The USB task keeps its reports off the PC's mouse meanwhile (vmouse_side_here below); the PC's own pointer
+// rests at its screen edge while ours is over a side panel.
+static bool g_vm_side_down = false;   // the virtual pointer holds a side button
+
+static bool vmouse_side_here() {   // the pointer is over the side panels: its mouse reports are theirs, not the PC's
+  return !g_panel_open && (g_vm_side_down || side_owns(g_vm_x, g_vm_y));
+}
+
+static void vmouse_side_poll(int64_t now) {
+  if (g_panel_open) {   // then it is the panel's cursor (settings_ui.h)
+    g_vm_side_down = false;
+    return;
+  }
+  const int x = (int)g_vm_x, y = (int)g_vm_y;
+  // the pointer's cursor over the panels (side_build made one for each): shown on the panel it is
+  // over -- only while the panels are drawn (or the PC is off, when a tap anywhere is its button)
+  static int cur_panel = -1, cur_x = -1, cur_y = -1;
+  const int k = !g_vm_on ? -1 : x < OUT_X ? 0 : x >= OUT_X + OUT_W ? 1 : -1;
+  const bool want = g_side_on || g_pc_off;
+  if (k >= 0 && want) {
+    if (k != cur_panel || x != cur_x || y != cur_y) {
+      for (int p = 0; p < 2; ++p)
+        if (g_side_cursor[p]) {
+          if (p == k) {
+            lv_obj_remove_flag(g_side_cursor[p], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_pos(g_side_cursor[p], (p ? x - (SCR_W - SIDE_W) : x) - 7, y - 7);
+          } else lv_obj_add_flag(g_side_cursor[p], LV_OBJ_FLAG_HIDDEN);
+        }
+      cur_panel = k; cur_x = x; cur_y = y;
+      if (g_side_made && g_side_disp[k]) lv_refr_now(g_side_disp[k]);   // its new place drawn at once
+    }
+  } else if (cur_panel >= 0) {   // off the panels: both cursors hidden, their places drawn clear
+    cur_panel = -1; cur_x = cur_y = -1;
+    for (int p = 0; p < 2; ++p)
+      if (g_side_cursor[p] && !lv_obj_has_flag(g_side_cursor[p], LV_OBJ_FLAG_HIDDEN)) {
+        lv_obj_add_flag(g_side_cursor[p], LV_OBJ_FLAG_HIDDEN);
+        g_side_redraw |= 1 << p;
+      }
+  }
+  const bool down = (g_vm_btn & 1) != 0;
+  if (g_vm_side_down) {
+    if (!down) {   // released: the tap's action (or nothing, if its hold already did it)
+      g_vm_side_down = false;
+      side_touch(x, y, 0, now);
+    }
+  } else if (down && side_owns(x, y)) {
+    g_vm_side_down = true;
+    side_touch(x, y, 1, now);
+  }
+}
+
 // From the display task, every round while the settings panel is closed: the actions of held buttons,
 // side_state_poll, and the side panels brought up to date and drawn where they changed
 static void side_poll(int64_t now) {
+  vmouse_side_poll(now);   // the USB mouse's pointer: its button's edges are touches on the buttons
   if (g_stap_until && now >= g_stap_until) {
     g_stap_until = 0;
     side_touch(g_stap_x, g_stap_y, 0, now);

@@ -35,11 +35,15 @@ struct UsbStats { uint32_t keyboards, mice, reports, mouse_reports; };
 static UsbStats g_ustats = {};
 
 // Virtual absolute pointer for the settings panel (the NANO screen has NO touch):
-// while the panel is open, USB mouse deltas accumulate into LVGL's 1280x720
-// landscape coordinates, and ui_touch() (settings_ui.h) reports them to the panel's
-// pointer indev, drawing a cursor. This is how the panel is operated without touch.
+// USB mouse deltas accumulate into LVGL's 1280x720 landscape coordinates. While the
+// panel is open, ui_touch() (settings_ui.h) reports them to the panel's pointer indev,
+// drawing a cursor -- that is how the panel is operated without touch. While it is
+// closed the pointer stays alive too: over the side panels (side_owns) its reports
+// click the side buttons (side_ui.h's vmouse_side_poll) instead of the PC's mouse, so
+// the PC's pointer rests at its own screen edge while ours is on a side button.
 static volatile int32_t g_vm_x = 640, g_vm_y = 360;
 static volatile uint8_t g_vm_btn = 0, g_vm_on = 0;
+static bool vmouse_side_here();   // (side_ui.h): the pointer over the side panels: its reports are theirs
 static void vmouse_move(int8_t dx, int8_t dy, uint8_t btn) {
   if (btn & 7) {   // a held button freezes the pointer: hand jitter can not turn
     g_vm_btn = (uint8_t)(btn & 7);   // the click into a drag, so clicks are solid
@@ -121,9 +125,8 @@ static void hid_iface_cb(hid_host_device_handle_t h, hid_host_interface_event_t 
     if (len < 3) return;
     // Boot: [buttons][dx][dy]; many wireless receivers prepend report ID 1/2.
     const uint8_t* r = (len >= 4 && (data[0] == 1 || data[0] == 2)) ? data + 1 : data;
-    if (g_panel_open)
-      vmouse_move((int8_t)r[1], (int8_t)r[2], r[0] & 7);   // the panel's virtual pointer
-    else if (g_pc)
+    vmouse_move((int8_t)r[1], (int8_t)r[2], r[0] & 7);   // the virtual pointer: the panel's, or the side buttons'
+    if (g_pc && !g_panel_open && !vmouse_side_here())    // over the side panels: the pointer's, not the PC's
       input_put({1, (int8_t)(r[0] & 7), (int8_t)r[1], (int8_t)r[2]});
     ++g_ustats.mouse_reports;
   }
