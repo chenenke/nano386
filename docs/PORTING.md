@@ -1,6 +1,6 @@
 # 移植指南：给你的板子加一个 target
 
-espos 的全部板级差异收敛在 **一个头文件** 里：`main/targets/<board>.h`。
+Nano386 的全部板级差异收敛在 **一个头文件** 里：`main/targets/<board>.h`。
 模拟器内核、USB 键鼠、WiFi/Web、LVGL UI、音频混音在所有板子上共用；
 移植一块新 ESP32-P4 板，正常就是**填一张引脚表 + 改一处 CMake 参数**。
 

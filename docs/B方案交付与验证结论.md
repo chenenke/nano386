@@ -118,7 +118,7 @@ IDF 6.1.1 `ETH_ESP32_EMAC_DEFAULT_CONFIG()` 对 ESP32-P4 硬编码 `clock_config
 
 ## 10. 第三轮交付（2026-11-30）：C6 WiFi 全通 + GitHub 推送 + 标题改名
 
-**GitHub 推送**：`github.com/chenenke/espos`（main + 全部 tag；SSH 公钥未登记，走 HTTPS 凭据管理器）。
+**GitHub 推送**：`github.com/chenenke/nano386`（2026-12-01 由 espos 更名；main + 全部 tag；SSH 公钥未登记，走 HTTPS 凭据管理器）。
 
 **C6 WiFi 移植完成，实机全链路验证通过**：扫描 ✓ → 连接（自动重连，`wifi: up, http://172.16.10.24/`）✓ → Web 管理页 ✓ → **大文件上传不重启 ✓**。
 

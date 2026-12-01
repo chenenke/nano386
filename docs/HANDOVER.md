@@ -1,7 +1,7 @@
 # 交接文档（HANDOVER）
 
-> 最后更新：2026-12-01 凌晨。写给接手人：不看历史对话也能从这里继续干活。
-> 项目：**espos** —— ESP32-P4 上的 DOS/386 一体机（原作 tiny386 / tab5-pc，从 M5Stack Tab5 移植到国产 P4 板）。
+> 最后更新：2026-12-01 晚。写给接手人：不看历史对话也能从这里继续干活。
+> 项目：**Nano386** —— ESP32-P4 上的 DOS/386 一体机（原作 tiny386 / tab5-pc，从 M5Stack Tab5 移植到国产 P4 板；2026-12-01 GitHub 仓库由 espos 更名为 nano386）。
 
 ---
 
@@ -16,7 +16,7 @@
 | 目录 | 作用 |
 |---|---|
 | `D:\hardware\esp32p4nano\B\` | **工作工程**（直接在这里编译烧录） |
-| `D:\hardware\esp32p4nano\A\` | **git 仓库** = 开源发布版（GitHub: `git@github.com:chenenke/espos.git`，main 分支）。B 的快照定期同步到 A（`main/`、`components/`、`sdkconfig*` 等） |
+| `D:\hardware\esp32p4nano\A\` | **git 仓库** = 开源发布版（GitHub: `https://github.com/chenenke/nano386.git`，main 分支；SSH 公钥未登记，走 HTTPS 凭据管理器）。B 的快照定期同步到 A（`main/`、`components/`、`sdkconfig*` 等） |
 | `D:\hardware\.workbuddy\memory\` | 历史工作日志（按日期），细节考古用 |
 
 > ⚠️ **易混淆点**：目录名 `A\`/`B\` 是早期探索阶段的遗留命名，**与"路线A/路线B"无关**——两条目录里都是路线 B（IDF 重写）的工程。记法：**B = Build（干活的地方），A = Archive/Publish（开源仓库）**。

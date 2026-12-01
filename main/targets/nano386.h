@@ -39,10 +39,12 @@
 #define BOARD_I2C_FREQ       400000
 
 // Touch controller: JD9366 TDDI at 0x68 (chip ID 0x9032). Some panels ship a
-// GT911 at 0x5D/0x14 instead: the shim probes both. NOTE: on the Nano the
-// TDDI's registers need a backdoor command first; probing it plain stalls the
-// whole I2C bus, so the panel touch is DISABLED there (the USB mouse works
-// the panel). Coordinates are in the panel's 800x1280 portrait space.
+// GT911 at 0x5D/0x14 instead: the shim probes both. NOTE: TDDI clock-stretches
+// SCL, which used to stall the whole bus (mistakenly blamed on a "backdoor"
+// command); the soft-I2C fix and naked report read at 0x20021120 are verified
+// on p4wifi6kit / osptek_c5. Nano's panel path is unverified, so panel touch is
+// still DISABLED here (use the USB mouse to drive the panel). Coordinates are
+// in the panel's 800x1280 portrait space.
 #define BOARD_TOUCH_TDDI_ADDR 0x68
 #define BOARD_TOUCH_GT911_ADDR 0x5D
 #define BOARD_TOUCH_GT911_ALT  0x14

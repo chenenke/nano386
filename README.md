@@ -1,4 +1,6 @@
-# espos · 把 ESP32-P4 变成一台真正的 386 DOS PC
+# Nano386 · 把 ESP32-P4 变成一台真正的 386 DOS PC
+
+> GitHub：[chenenke/nano386](https://github.com/chenenke/nano386)（原名 espos，2026-12-01 更名）
 
 > *One ESP32-P4 dev board, one complete 80386 PC: DOS, Windows 3.1, USB keyboard & mouse, WiFi, a web file manager, and an on-screen "chassis" with power/reset/CD-tray buttons.*
 
@@ -41,6 +43,7 @@ MS-DOS / FreeDOS / Windows 3.1，USB 键盘鼠标即插即用，板载 WiFi 提�
 需要 [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/)。
 
 ```bash
+git clone https://github.com/chenenke/nano386.git && cd nano386
 idf.py set-target esp32p4
 idf.py build                          # 默认目标 nano386
 idf.py -DESP386_TARGET=osptek_c5 build   # 换一块板
@@ -61,12 +64,12 @@ main/
 ├── web.h / settings_ui.h / side_ui.h / audio.h ...
 components/arduino_compat/   # SD_MMC / Serial 等 Arduino 兼容层
 docs/                        # 移植指南、交付与验证记录
-release/                     # 已验证的稳定固件 bin
+firmware/releases/           # 三块板已验证的预编译固件 bin
 ```
 
 ## ⚠️ 已知限制（nano386）
 
-- 面板触摸禁用（JD9366 TDDI 裸读会挂死 I2C 总线；面板用 USB 鼠标操作）
+- `nano386` 的面板触摸未启用（该屏路径未验证，用 USB 鼠标操作面板）；`p4wifi6kit` / `osptek_c5` 的 JD9366 TDDI 触摸已实机验证，详见 [屏幕问题排查手册](docs/屏幕问题排查手册.md)
 - 背光运行时亮度调节未生效（0x45 LDO 协议细节待解）
 - DOS 下 PC 屏鼠标需 CTMOUSE；面板鼠标流畅度一般（接收器分辨率低）
 
