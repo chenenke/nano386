@@ -23,12 +23,15 @@ MS-DOS / FreeDOS / Windows 3.1，USB 键盘鼠标即插即用，板载 WiFi 提�
 
 ## 📦 支持的板子
 
-| 目标 | 板子 | 状态 |
-|---|---|---|
-| `nano386` | **Waveshare ESP32-P4-NANO** | ✅ 默认目标，全功能实机验证 |
-| `p4wifi6kit` | Waveshare ESP32-P4-WIFI6-DEV-KIT | 🚧 骨架就绪，引脚待填（[target 文件](main/targets/p4wifi6kit.h)） |
-| `osptek_c5` | OSPTEK ESP32-P4C5-Module | 🚧 骨架就绪，引脚待填（音频链已确认同款） |
-| 你的板子 | 任何 ESP32-P4 板 | 📖 **[docs/PORTING.md](docs/PORTING.md) — 拷一个头文件就能加入** |
+| 目标 | 板子 | 协处理器 | 状态 |
+|---|---|---|---|
+| `nano386` | **Waveshare ESP32-P4-NANO** | C6 | ✅ 默认目标，全功能实机验证 |
+| `p4wifi6kit` | Waveshare ESP32-P4-WIFI6-DEV-KIT | C6 | ✅ 屏 / 触摸 / WiFi 实机验证（2026-12-01） |
+| `osptek_c5` | OSPTEK ESP32-P4C5-Module + 10.1" 触摸屏 | C5 | ✅ 屏闪 / 触摸 / WiFi 实机验证（2026-12-01） |
+| 你的板子 | 任何 ESP32-P4 板 | — | 📖 **[docs/PORTING.md](docs/PORTING.md) — 拷一个头文件就能加入** |
+
+> 📦 **不想编译？** 三块板的预编译三件套固件在
+> [`firmware/releases/`](firmware/releases/README.md)，含各自烧录命令与注意事项。
 
 > 💡 新板只需 **一个头文件**（引脚表 + 屏参数），板间差异全部收敛在
 > [`main/targets/`](main/targets/) —— 模拟器内核、USB、WiFi、Web、LVGL UI 完全共用。

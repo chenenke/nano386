@@ -1,0 +1,9 @@
+1b0a9a65b27a1c4d796603967296e6ac *nano386/bootloader.bin
+1a4ef6a74497d1bbf3efd092f263be88 *nano386/nano386_idf.bin
+c8db61a6b46e3b7e0334eecdc5e902c7 *nano386/partition-table.bin
+06042bfa1c022ded3d717348a7262f23 *p4wifi6kit/bootloader.bin
+6deba02cf9391a843330c6d1fb9b47e0 *p4wifi6kit/nano386_idf.bin
+c8db61a6b46e3b7e0334eecdc5e902c7 *p4wifi6kit/partition-table.bin
+1b0a9a65b27a1c4d796603967296e6ac *osptek_c5/bootloader.bin
+8dab0b8aa17f3c83779383343124376d *osptek_c5/nano386_idf.bin
+c8db61a6b46e3b7e0334eecdc5e902c7 *osptek_c5/partition-table.bin

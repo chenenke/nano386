@@ -1,7 +1,9 @@
 # 交接文档（HANDOVER）
 
-> 最后更新：2026-11-30 晚。写给接手人：不看历史对话也能从这里继续干活。
+> 最后更新：2026-12-01 凌晨。写给接手人：不看历史对话也能从这里继续干活。
 > 项目：**espos** —— ESP32-P4 上的 DOS/386 一体机（原作 tiny386 / tab5-pc，从 M5Stack Tab5 移植到国产 P4 板）。
+
+---
 
 ---
 
@@ -81,20 +83,67 @@ main/board.h              # 按 ESP386_TARGET_* 宏分发 + 必备宏契约检�
 
 加一块新板 = 拷 `targets/nano386.h` 改引脚表 + 填 `board.h` 分发 + CMake 选择。详见 **docs/PORTING.md**（30 分钟指南）。
 
+### 5.1 协处理器（C5/C6）由编译参数自动派生 —— 不要手改 sdkconfig
+
+板载 WiFi 协处理器的型号差异（C5 vs C6）过去靠手改两份完整 sdkconfig，
+容易出错（2026-12-01 就因 COM4 板载 C6 却配成 C5 导致每 14s assert 重启）。
+现改为**板型决定**，一处配置，全自动：
+
+```
+CMakeLists.txt  -DESP386_TARGET=<board>
+    ├─ nano386 / p4wifi6kit  → ESP386_COPROC=c6 → sdkconfig.defaults.coproc_c6
+    └─ osptek_c5             → ESP386_COPROC=c5 → sdkconfig.defaults.coproc_c5
+显式覆盖：-DESP386_COPROC=c5|c6（新板未登记映射时用）
+```
+`sdkconfig.defaults`（公共）+ `sdkconfig.defaults.coproc_<c5|c6>` 由 Kconfig
+合成，生成的 sdkconfig **不再手工编辑**。加新板只需要在 CMakeLists.txt 的
+映射里加一行（或构建时传 `-DESP386_COPROC`）。三份配置的完整差异见
+`docs/屏幕问题排查手册.md` §3。
+
 ### 三块目标板状态
 
-| 板 | 状态 | 要点 |
-|---|---|---|
-| **nano386**（微雪 P4NANO） | ✅ 全功能实机验证 | WiFi/上传/键鼠/侧栏全通；tag `b-wifi-c6-ok-20261130` |
-| **osptek_c5**（OSPTek P4C5-Module + 10.1" JD9366 触摸屏） | 🚧 **进行中**（见 §6） | 引脚已按原理图填好；PSRAM 只能 80MHz |
-| **p4wifi6kit**（微雪 ESP32-P4-WIFI6-DEV-KIT） | ⬜ 待做（见 §7 接手指引） | 骨架已建，引脚待填 |
+| 板 | 端口 | 从机 | 状态 |
+|---|---|---|---|
+| **nano386**（微雪 P4NANO） | COM6 | C6 | ✅ 全功能实机验证；tag `b-wifi-c6-ok-20261130` |
+| **osptek_c5**（OSPTek P4C5-Module + 10.1" JD9366 触摸屏） | COM11 | C5 | ✅ 屏闪/触摸已修复（见 §6）；烧录用 `--no-stub`+`dio` |
+| **p4wifi6kit**（微雪 ESP32-P4-WIFI6-DEV-KIT） | COM4 | C6 | ✅ 屏/触摸/C6 WiFi 已验证（见 §6）；`build_p4w.ps1` 一键构建 |
 
-## 6. OSPTek 板进行中的工作（交接时刻的状态）
+## 6. OSPTek / p4wifi6kit 屏与触摸（2026-12-01 已修复验证）
 
-**正有一轮编译在跑**（三项修复，编译完即烧录验证）：
-1. **PSRAM 200MHz→80MHz**：这块板 200M 时序边缘不稳（bootloader 初始化后挂死→WDT 复位循环）。P4 无 120M 档，只有 250/200/80/20。sdkconfig 已改 `CONFIG_SPIRAM_SPEED_80M=y`。**注意：80M 后整机性能会掉，若 DOS/面板卡顿是已知代价**；想回去可以试 200M+调时序（hex_psram tuning），风险自担
-2. **背光 PWM（屏闪根因）**：该板背光 = SY7200 恒流升压，**EN 脚 GPIO20**。固件原来按 NANO 的 I2C 0x45 LDO 管背光 → GPIO20 悬空 → 全屏闪。已在 `M5Unified.h setBrightness()` 加 `BOARD_BACKLIGHT_GPIO` LEDC PWM 分支，`osptek_c5.h` 定义 `BOARD_BACKLIGHT_GPIO 20`
-3. **触摸直读**：该屏触摸 = JD9366 TDDI @0x68，**与 NANO 的屏不同——可以直读**（厂商 `esp_lcd_touch_jd9366.c` 协议：32 位寄存器，读 ID 0x40008076 验 0x9032 → backdoor 两写 0x40008004=0xA5 / 0x40008081=0x00 → 每次发 `20 02 11 20` 读 80 字节，点从 byte 3 起 5 字节 `{x_area, x, y_area, y, fix}`，坐标 = area*255+offset）。已在 `M5Unified.h NanoTouch` 加 `BOARD_TOUCH_TDDI_DIRECT` 模式（`osptek_c5.h` 打开）。**NANO 那块屏千万别开这个宏**（会挂死整条 I2C 总线）
+> ⚠️ **下面三条是今天的最终结论，推翻了 00:00 那版旧文档**（旧版说 PSRAM 降 80M、
+> 背光是屏闪根因、后门帧读报点——全部错误，别再照旧版做）。完整经过见
+> **[docs/屏幕问题排查手册.md](屏幕问题排查手册.md)**。
+
+1. **屏闪根因 = PSRAM 带宽不足，不是背光**。800×1280×2B×60Hz≈123MB/s，
+   80MHz PSRAM 撑不住 → DSI underrun → 闪（右侧更厉害）。**提到 200MHz 后
+   underrun 归零、屏不闪**（`CONFIG_SPIRAM_SPEED_200M=y`，defaults 与 sdkconfig
+   两处都要改）。PPA burst 128→64 节流无效，别试。背光 GPIO20 PWM 是另一回事，
+   保留但不再是屏闪解释。
+2. **触摸失效根因 = 软件 I2C 不支持 clock-stretch**。TDDI 拉长时钟时主机超车 →
+   字节错位 → SDA wedge。`Wire.cpp` 三处必修：`_scl_high()` 先 `_set_scl(1)` 释放
+   SCL 再等变高（每时钟预算 500µs）、`recover()` 9 脉冲自救、`begin()` 先 recover。
+   血泪：只等不释放 SCL 会让整条总线全废（TP+codec 同时挂）。
+3. **报点读法 = 裸读寄存器 `0x20021120`**（厂商驱动 v2.5 的 `rx_param`，跟读 ID
+   同一路径，无后门帧）。资料 txt 的 `0x20011120` + `F2 AA 55 0F F0 68/F3 ...`
+   后门帧能 ACK 但**数据全 0**。⛔ 探测/恢复路径**禁止**写 `0x40008004=0xA5` 或
+   `0x40008081=0x00`（brick TP，断电才恢复）。NANO 屏别开 `BOARD_TOUCH_TDDI_DIRECT`。
+4. **COM4(p4wifi6kit) 反复重启 = 从机型号配错**。板载 C6 却配成 C5，esp_hosted
+   assert 每 14s 重启。已改为**编译参数自动派生协处理器**（见 §5.1），不再手改
+   sdkconfig。修复后 assert=0、重启=1（正常开机）、C6 WiFi 正常。
+5. **触摸坐标偏移 240px = `PAD` 用错板宽**。报点数据本身正确、随手指动，但
+   `M5Unified.h` 的 `PAD=(BOARD_PANEL_H-720)/2=280` 把 W 写成 H；应为
+   `(BOARD_PANEL_W-720)/2=40`，与显示端 PPA 的 `PANEL_PAD` 同源。两块板已实机
+   确认"触摸完美"。
+6. **COM11 抓日志开头 3 次 WDT 复位是假象**：`grab_touch.py` 的 DTR/RTS 翻转
+   CH343 的 EN/BOOT 所致，非固件故障；COM4 原生 USB 无此现象。`SW_CPU_RESET`
+   也可能是切机器的正常 `ESP.restart()`。判据详见 `屏幕问题排查手册.md` §3/§4。
+
+**2026-11-30 深夜补记（三项修复首次真正编译通过）**：交接时那轮编译带着 4 个编译错，从未链出过固件，已全部修掉（否则任何板都编不过 osptek 目标）：
+- `nano_386.ino.cpp` 两处（i2c_watch_poll 的 scanID、`i2c` 命令的频率选择）无条件用 `BOARD_BACKLIGHT_ADDR` → 已加 `#ifdef BOARD_BACKLIGHT_ADDR`（PWM 背光板没有该宏）
+- `components/arduino_compat/Wire.h` 垫片缺 `write(const uint8_t*, size_t)` 重载（TDDI 直读的 `Wire.write(cmd,4)` 需要它）→ 已补
+- `M5Unified.h readGT911()` 无条件用 `BOARD_TOUCH_GT911_ADDR`（osptek 头文件不定义）→ 函数体与调用点都加了 `#ifdef`
+
+**⚠️ 多智能体并行警告**：用户同时开 WorkBuddy（`C:\Users\chenenke\.workbuddy\`）跑编译/烧录。2026-11-30 夜里 ZCode 的自动重启脚本与 WorkBuddy 的构建循环互相杀对方的 ninja（都把对方静默链接期当挂死），在最终链接阶段死循环了很久。**规则：见到不是自己启动的 ninja/gcc/esptool，先 `Get-CimInstance Win32_Process` 查父进程链确认归属；别人的进程绝不碰；自己要编译就用独立 build 目录（如 `build_p4wifi6kit`）。**
 
 已验证事实（OSPTek 板）：
 - 屏参数与 NANO 完全同款（800x1280、76MHz DPI、同 timing、I2C 7/8）——`Panel_JD9366` 直接复用
@@ -103,20 +152,28 @@ main/board.h              # 按 ESP386_TARGET_* 宏分发 + 必备宏契约检�
 - 音频 = ES8311(0x18) + NS4150(GPIO53)（同 NANO）；I2S 引脚 9-13 顺序按原理图文字流填的（MCLK=9 SCLK=13 LRCK=12 DOUT=11 DIN=10），**未实机验证**，跑 `spk tone` 听声确认
 - 烧录：必须 no-stub + dio（§4）
 
-## 7. 下一步：适配微雪 ESP32-P4-WIFI6-DEV-KIT（接手任务书）
+## 7. 微雪 ESP32-P4-WIFI6-DEV-KIT（p4wifi6kit）：已实机验证（2026-12-01）
 
-资料入口：
-- 官方文档：https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/ （引脚表是图片，信息有限）
-- **官方例程源码（引脚权威来源）**：https://github.com/waveshareteam/ESP32-P4-Platform （参考其 factory 例程，我们 NANO 的 C6 WiFi 移植就是按它的版本线做的）
-- 硬件特征（文档已知）：板载 C6（SDIO，需从例程源码核对具体引脚是否 esp_hosted 默认 GPIO14-19）、ES8311+功放（型号待核）、Type-A USB OTG、SDIO3.0 卡槽、MIPI-DSI 2-lane、百兆网口
+**引脚结论（2026-11-30 夜，权威源核实）**：DEV-KIT 与 NANO **完全同引脚**。证据链：
+- 官方例程仓库 github.com/waveshareteam/ESP32-P4-Platform 的 README 明确覆盖 ESP32-P4-WIFI6-DEV-KIT（整个微雪 P4 家族共用一套 BSP）
+- 其 factory 例程依赖组件仓库的 `waveshare/esp32_p4_platform` BSP **2.0.1**（与本机 `B/managed_components/waveshare__esp32_p4_platform` 同版本，可直接翻源码）
+- BSP 引脚表：I2C SCL=8/SDA=7；I2S MCLK=13 SCLK=12 WS=10 DOUT=9 DIN=11；功放 EN=53（ES8311 @0x18）；SD slot0 43/44/39-42；背光 = I2C LDO **0x45/0x96**（BSP 的 bsp_display_brightness_set 原文如此）；C6 走 esp_hosted P4 默认 SDIO（CMD=19 CLK=18 D0-3=14-17，复位 54），与 NANO 工作配置一致
+- `targets/p4wifi6kit.h` 已按此填好（#error 已删），触摸遵循 NANO 规则（不探测 TDDI，防挂死总线）；以太网引脚抄 NANO 未验证（BSP 无 ETH 定义，固件里也是可选项）
 
-适配步骤：
-1. 从 waveshareteam/ESP32-P4-Platform 例程里找板级头（bsp 或示例 main）提取引脚表：I2C、I2S（MCLK/SCLK/LRCK/DOUT/DIN）、功放 EN、SD、C6 SDIO、背光（LDO 还是 PWM？）、屏型号
-2. 填 `main/targets/p4wifi6kit.h`（已建骨架，顶部 #error 防误烧，删掉后填值）
-3. 按屏型号核对 `Panel_JD9366` 参数（JD9366 族直接用；其他屏要改 timing）
-4. `cmake -DESP386_TARGET=p4wifi6kit` 编译烧录，按 §8 验证清单逐项过
-5. 背光如果是 I2C LDO（像 NANO 0x45）用 `BOARD_BACKLIGHT_ADDR/REG`；PWM 用 `BOARD_BACKLIGHT_GPIO`——两条路都已在 `setBrightness()` 里
-6. 过了验证清单后：同步快照到 A 仓库、更新 README 板卡表、提交推送
+**编译状态**：✅ 2026-12-01 00:45 全量编译通过（2261 目标零错误），产物 `B/build_p4wifi6kit/nano386_idf.bin`。
+
+**一键构建**（坑都填好了）：`powershell -NoProfile -ExecutionPolicy Bypass -File B\build_p4w.ps1`。它解决了两个从 Git Bash 直配 cmake 的坑：① MSYSTEM 环境变量会泄进子进程，IDF 的 python 检查直接拒绝（"MSys/Mingw is not supported"）；② 本机安装器布局没有 `tools\python_env\idf6.1_py3.11_env`，需 `IDF_PYTHON_ENV_PATH=C:\Espressif\tools\python\v6.1.1\venv` 指到实际 venv。**独立 build 目录，不动 osptek/nano 的 build/**。
+
+**板子到手后的首烧步骤**：
+1. 确认烧录口（板上有 Type-C UART（CH343P）和 Type-C 原生 USB 两个口；wiki 说都能烧，原生 USB 大概率像 NANO 走 COM 口直接 esptool）
+2. `esptool --chip esp32p4 -p <COMx> flash_id` 探实际 Flash 容量（wiki：16MB Nor + 32MB 封装内 PSRAM，与 sdkconfig 一致则不用改）
+3. 烧三件套（bootloader 0x2000 / partition-table 0x8000 / nano386_idf.bin 0x10000，参考 §4 命令，flash-mode 默认即可——不是 OSPTek 那种必须 dio 的板）
+4. 按 §8 清单逐项验证；重点差异项：无（引脚全同 NANO，理论上 NANO 通过的它都该通过）
+5. 过清单后：更新 README 板卡表 → 同步快照 → 等用户说提交
+
+资料入口（备查）：
+- 官方文档：https://docs.waveshare.net/ESP32-P4-WIFI6-DEV-KIT/
+- 官方例程源码：https://github.com/waveshareteam/ESP32-P4-Platform
 
 ## 8. 实机验证清单（每块新板过一遍）
 
@@ -137,12 +194,12 @@ main/board.h              # 按 ESP386_TARGET_* 宏分发 + 必备宏契约检�
 | # | 问题 | 状态/线索 |
 |---|---|---|
 | 1 | **音频无声**（NANO 板，OSPTek 未验） | 三重修复已做（playRaw 字节数越读 4KB、音量寄存器 0x03=静音、官方 ES8311 序列）仍无声。怀疑 MCLK 供给或 I2S 引脚。入口：`spk tone` 命令、`M5Unified.h NanoSpeaker::codecSetup`、`audio.h mixer_callback`。可用示波器量 MCLK/I2S |
-| 2 | OSPTek PSRAM 80M 性能 | 80M 换稳定；若卡顿研究 200M 时序调优（`hex_psram` timing tuning 日志） |
+| 2 | ~~OSPTek PSRAM 80M 性能~~ **已解决** | 80M 是错误结论：屏闪根因是带宽不足，不是时序。已改 **200MHz**，underrun=0、屏不闪（2026-12-01 实机验证）。详见 `屏幕问题排查手册.md` §1 |
 | 3 | OSPTek I2S 引脚顺序未验证 | `spk tone` 听声；不对就试换 9-13 的映射 |
 | 4 | NANO 背光 0x45 运行时写 NACK | 100kHz 已试仍 NACK；亮度调节 NANO 上从未生效。对照 BSP `esp32_p4_platform.c` 的 `i2c_master_transmit` 用法 |
 | 5 | NANO codec 寄存器读相 NACK | 写相 ACK、读相 NACK（不影响放音）；重复起始时序疑点 |
 | 6 | C6 出厂固件版本未上报（NANO） | host 2.13 vs coproc 0.0.0；若 RPC 超时按微雪 P4_C6_HOSTED_WIFI 流程重刷 C6 slave |
-| 7 | 编译环境随机挂死 | §3.1；Defender 排除列表未试 |
+| 7 | 编译环境随机挂死 | §3.1；Defender 排除列表未试。**杀进程前先查父进程链确认是自己的构建**（见 §6 多智能体警告，2026-11-30 夜间一次"挂死死循环"其实是两个自动重启逻辑互杀） |
 | 8 | 侧栏鼠标流畅度 | 无线接收器分辨率低；可加增益/滚轮支持（usb_hid.h vmouse） |
 
 ## 10. 关键人机约定（用户偏好）
@@ -157,6 +214,8 @@ main/board.h              # 按 ESP386_TARGET_* 宏分发 + 必备宏契约检�
 ```powershell
 # 编译（默认 NANO 板）
 cd D:\hardware\esp32p4nano\B\build; ninja -j 4
+# 编译 p4wifi6kit（独立 build 目录，环境坑已填）
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\hardware\esp32p4nano\B\build_p4w.ps1
 # 烧 OSPTek（COM11，no-stub + dio！）
 esptool ... --no-stub write_flash --flash-mode dio ... 0x10000 nano386_idf.bin
 # 提交推送（先同步 B→A 快照）
