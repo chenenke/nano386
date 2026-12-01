@@ -203,7 +203,9 @@ private:
   enum Chip { NONE, TDDI, GT911, TDDI_DIRECT } _chip = NONE;
   NanoI2C* _i2c;
   Point _points[5]; size_t _n = 0;
-  static constexpr int PAD = (BOARD_PANEL_H - 720) / 2;   // 40
+  // Must match PANEL_PAD in nano_386.ino.cpp: (FB_W - SCR_H)/2 = (800-720)/2 = 40.
+  // Using BOARD_PANEL_H here gave 280 and shifted logical Y by 240px.
+  static constexpr int PAD = (BOARD_PANEL_W - 720) / 2;   // 40
 
 #ifdef BOARD_TOUCH_TDDI_DIRECT
   // The OSPTek-style JD9366 TDDI (0x68): the vendor's esp_lcd_touch_jd9366 talks to
@@ -227,34 +229,66 @@ private:
   }
   bool probeTDDIDirect() {
     uint8_t id[2] = {0};
-    if (!tddiReg32Read(0x40008076, id, 2)) return false;          // the chip's ID register
+    if (!tddiReg32Read(0x40008076, id, 2)) {                      // the chip's ID register
+      // Boot may inherit a wedged bus from the previous session (SDA held low
+      // mid-byte): clock it out once, then retry before giving up.
+      Wire.recover();
+      if (!tddiReg32Read(0x40008076, id, 2)) return false;
+    }
     if (((id[1] << 8) | id[0]) != 0x9032) return false;           // JD9366T_ID
-    if (!tddiReg32Write(0x40008004, 0xA5)) return false;          // backdoor: unlock
-    if (!tddiReg32Write(0x40008081, 0x00)) return false;          // backdoor: enter
-    delay(10);                                                    // the vendor waits 10 ms
+    // NOTE: do NOT write the vendor por-init pair here
+    // (0x40008004=0xA5 + 0x40008081=0x00). On this panel it reflashes the TP
+    // firmware and the controller stops ACKing until a full power cycle
+    // (verified 2026-12-01: probe then returns "no controller found").
     Serial.printf("[nano] touch: JD9366 TDDI direct (id %04x)\n", (id[1] << 8) | id[0]);
     return true;
   }
+  void tddiRevive() {
+    // A wedged bus (address NACK everywhere) is usually a slave stuck
+    // mid-byte: clock it out with the classic 9-pulse recovery.
+    Wire.recover();
+  }
   void readTDDIDirect() {
-    // The vendor's protocol: send {20 02 11 20}, then read 80 bytes. Point 0's
-    // validity flag is buf[0]; points start at byte 3, 5 bytes each:
-    // {x_area, x, y_area, y, fix}. Coordinate = area * 255 + offset.
+    // Vendor driver v2.5's real path: the report packet is a PLAIN 32-bit
+    // register read of 0x20021120 (same transaction as the chip-ID read), no
+    // backdoor F2/F3 frame. Verified on hardware 2026-12-01: the framed reads
+    // from the panel txt ACK but return all-zero; only this naked read yields
+    // report bytes (b0=count, then 5 bytes/point {x_area,x,y_area,y,fix}).
+    // NOTE the panel txt's 0x20011120 is wrong -- vendor uses 0x20021120.
     uint8_t b[80] = {0};
-    Wire.beginTransmission(BOARD_TOUCH_TDDI_ADDR);
-    static const uint8_t cmd[4] = {0x20, 0x02, 0x11, 0x20};
-    Wire.write(cmd, 4);
-    if (Wire.endTransmission(false) != 0) { _n = 0; return; }
-    if ((size_t)Wire.requestFrom((int)BOARD_TOUCH_TDDI_ADDR, 80, (int)true) != 80) { _n = 0; return; }
-    for (int i = 0; i < 80; ++i) b[i] = Wire.read();
+    static uint32_t dbg_ticks = 0, dbg_acks = 0, dbg_reports = 0;
+    if (!tddiReg32Read(0x20021120, b, 80)) {
+      if (dbg_ticks++ % 50 == 0) {
+        Wire.recover();                                          // 9-SCL unstick + STOP
+        Wire.begin(BOARD_I2C_SDA, BOARD_I2C_SCL, BOARD_I2C_FREQ);
+        uint8_t idck[2] = {0};
+        const bool id_ok = tddiReg32Read(0x40008076, idck, 2);   // is the TP alive?
+        Serial.printf("[nano] touch dbg: report-read NACK (ticks=%u id=%s)\n", dbg_ticks, id_ok ? "alive" : "DEAD");
+        // Never send the por-init pair here -- it bricks the TP until power cycle.
+      }
+      _n = 0; return;
+    }
+    dbg_ticks++; dbg_acks++;
     if (b[0] == 0x00) { _n = 0; return; }   // no touch
+    if (++dbg_reports <= 5 || dbg_reports % 100 == 0)
+      Serial.printf("[nano] touch dbg: REPORT b0=%02x p0xa=%02x p0x=%02x p0ya=%02x p0y=%02x (acks=%u)\n",
+                    b[0], b[3], b[4], b[5], b[6], dbg_acks);
     _n = 0;
     for (int i = 0; i < 5; ++i) {
       const uint8_t xa = b[3 + i * 5], xo = b[4 + i * 5];
       const uint8_t ya = b[5 + i * 5], yo = b[6 + i * 5];
       if (xa > 100 || ya > 100) continue;   // the vendor's dirty-data filter
-      const int px = xa * 255 + xo, py = ya * 255 + yo;
+      // Raw coords are region-encoded (vendor esp_lcd_touch_jd9366 v2.5): X
+      // spans 3 regions of 255, Y spans 5 -- scale to panel space instead of
+      // using the raw sum (which skews X ~5%: 3*255=765 vs 800).
+      const int px = (int)(((int64_t)(xa * 255 + xo)) * BOARD_PANEL_W / 765);
+      const int py = (int)(((int64_t)(ya * 255 + yo)) * BOARD_PANEL_H / 1275);
       if (px >= BOARD_PANEL_W || py >= BOARD_PANEL_H) continue;
-      _points[_n++] = {(int16_t)(py), (int16_t)(BOARD_PANEL_W - px - 1 - PAD)};
+      const int lx = py, ly = BOARD_PANEL_W - px - 1 - PAD;
+      if (i == 0 && (dbg_reports <= 5 || dbg_reports % 100 == 0))
+        Serial.printf("[nano] touch dbg: XY panel=(%d,%d) PAD=%d logical=(%d,%d)\n",
+                      px, py, PAD, lx, ly);
+      _points[_n++] = {(int16_t)(lx), (int16_t)(ly)};
       if (_n >= 5) break;
     }
   }
@@ -289,6 +323,7 @@ private:
     }
   }
   void readGT911() {
+#ifdef BOARD_TOUCH_GT911_ADDR
     uint8_t hdr[1] = {0};
     _i2c->readRegister(BOARD_TOUCH_GT911_ADDR, 0x4E, hdr, 1);
     int n = (hdr[0] & 0x0F) > 5 ? 5 : (hdr[0] & 0x0F);
@@ -304,6 +339,7 @@ private:
       if (px >= BOARD_PANEL_W || py >= BOARD_PANEL_H) continue;
       _points[_n++] = {(int16_t)(py), (int16_t)(BOARD_PANEL_W - px - 1 - PAD)};
     }
+#endif
   }
 public:
   NanoTouch(NanoI2C* i2c) : _i2c(i2c) {}
@@ -313,7 +349,10 @@ public:
 #ifdef BOARD_TOUCH_TDDI_DIRECT
     if (_chip == TDDI_DIRECT) { readTDDIDirect(); return; }
 #endif
-    if (_chip == TDDI) readTDDI(); else readGT911();
+    if (_chip == TDDI) readTDDI();
+#ifdef BOARD_TOUCH_GT911_ADDR   // boards whose panel is TDDI-only skip the GT911 path entirely
+    else readGT911();
+#endif
   }
   size_t getCount() const { return _n; }
   const Point& getDetail(size_t i) const { static const Point zero{0,0}; return i < _n ? _points[i] : zero; }

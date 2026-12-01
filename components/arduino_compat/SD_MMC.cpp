@@ -39,6 +39,8 @@ bool SDMMCFS::begin(const char *mountpoint, bool mode1bit, bool mode4bit, uint32
     esp_rom_delay_us(10000);
 
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+    host.slot = SDMMC_HOST_SLOT_0;      /* the NANO's card is on slot 0 (GPIO43/44/39-42);
+                                           * slot 1 is the C6's (esp_hosted, GPIO18/19/14-17) */
     host.max_freq_khz = freq ? freq : SDMMC_FREQ_HIGHSPEED;
     sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
     slot.width = mode1bit ? 1 : 4;       /* GPIO39-44 = Slot0 on the NANO */

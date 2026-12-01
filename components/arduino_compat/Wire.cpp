@@ -9,9 +9,25 @@ void TwoWire::_d(void) { esp_rom_delay_us(_freq >= 400000 ? 1 : 3); }
 void TwoWire::_set_sda(int v) { gpio_set_level((gpio_num_t)_sda, v ? 1 : 0); }
 void TwoWire::_set_scl(int v) { gpio_set_level((gpio_num_t)_scl, v ? 1 : 0); }
 
+/* Clock-stretch tolerance: after releasing SCL, wait until the line actually
+ * reads high (a slave may hold it low -- the TDDI touch does this while the
+ * display engine scans). Without this the master runs ahead, the slave loses
+ * bit alignment, and a STOP mid-byte wedges SDA low until the pins are
+ * re-initialised (which is why a P4 reboot "revived" the touch). */
+bool TwoWire::_scl_high(void)
+{
+    _set_scl(1);   /* open-drain: release the line BEFORE waiting for a slave */
+    if (gpio_get_level((gpio_num_t)_scl)) return true;
+    for (int i = 0; i < 500; ++i) {          /* up to ~500 us per stretched clock */
+        if (gpio_get_level((gpio_num_t)_scl)) return true;
+        esp_rom_delay_us(1);
+    }
+    return false;                             /* line stuck low: caller fails clean */
+}
+
 void TwoWire::_start(void)
 {
-    _set_sda(1); _set_scl(1); _d();
+    _set_sda(1); _scl_high(); _d();
     _set_sda(0); _d();
     _set_scl(0); _d();
 }
@@ -19,7 +35,7 @@ void TwoWire::_start(void)
 void TwoWire::_stop(void)
 {
     _set_sda(0); _d();
-    _set_scl(1); _d();
+    _scl_high(); _d();
     _set_sda(1); _d();
 }
 
@@ -27,11 +43,13 @@ bool TwoWire::_send(uint8_t v)
 {
     for (int i = 7; i >= 0; --i) {
         _set_sda((v >> i) & 1); _d();
-        _set_scl(1); _d();
+        if (!_scl_high()) return false;      /* stuck bus: bail without STOPing mid-byte */
+        _d();
         _set_scl(0); _d();
     }
     _set_sda(1); _d();
-    _set_scl(1); _d();
+    if (!_scl_high()) return false;
+    _d();
     bool ack = gpio_get_level((gpio_num_t)_sda) == 0;
     _set_scl(0); _d();
     return ack;
@@ -42,15 +60,31 @@ uint8_t TwoWire::_recv(bool ack)
     uint8_t v = 0;
     _set_sda(1);
     for (int i = 0; i < 8; ++i) {
-        _set_scl(1); _d();
+        if (!_scl_high()) return 0;          /* stretched/stuck: read nothing sane */
+        _d();
         v = (uint8_t)((v << 1) | (gpio_get_level((gpio_num_t)_sda) ? 1 : 0));
         _set_scl(0); _d();
     }
     _set_sda(ack ? 0 : 1); _d();
-    _set_scl(1); _d();
+    _scl_high(); _d();
     _set_scl(0); _d();
     _set_sda(1);
     return v;
+}
+
+/* Classic I2C bus recovery: if a previous aborted transaction left the slave
+ * mid-byte (SDA held low), clock out up to 9 pulses until SDA releases, then
+ * send a STOP. Call when transactions keep NACKing the address. */
+void TwoWire::recover(void)
+{
+    _set_sda(1);
+    for (int i = 0; i < 9; ++i) {
+        _set_scl(0); _d();
+        if (!_scl_high()) return;
+        _d();
+        if (gpio_get_level((gpio_num_t)_sda)) break;   /* slave let go: send STOP */
+    }
+    _stop();
 }
 
 bool TwoWire::begin(int sda, int scl, uint32_t freq)
@@ -66,6 +100,7 @@ bool TwoWire::begin(int sda, int scl, uint32_t freq)
     cfg.intr_type = GPIO_INTR_DISABLE;
     if (gpio_config(&cfg) != ESP_OK) return false;
     _set_sda(1); _set_scl(1);
+    recover();   /* a hard reset mid-transaction can leave a slave holding SDA */
     return true;
 }
 

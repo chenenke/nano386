@@ -699,7 +699,9 @@ static void i2c_watch_poll(int64_t now) {
   uint8_t is = 0;
   xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
   if (M5.In_I2C.scanID(BOARD_ES8311_ADDR)) is |= 1;
+#ifdef BOARD_BACKLIGHT_ADDR   // PWM-backlight boards (BOARD_BACKLIGHT_GPIO) have no LDO on the bus
   if (M5.In_I2C.scanID(BOARD_BACKLIGHT_ADDR)) is |= 2;
+#endif
   xSemaphoreGive(g_i2c_lock);
   if (is != was) {
     if (was != 0xFF)
@@ -1023,7 +1025,11 @@ static void handle_serial() {
         // the backlight LDO answers only at 100 kHz (the BSP's device clock for it); the rest at the
         // bus's 400 kHz. DO NOT probe the touch's addresses (68, 5d, 14): a plain read or even an
         // address probe of them wedges the whole bus until a reset (see M5Unified.h's NanoTouch).
+#ifdef BOARD_BACKLIGHT_ADDR   // PWM-backlight boards: no 100 kHz LDO on the bus
         const uint32_t freq = a == BOARD_BACKLIGHT_ADDR ? 100000 : BOARD_I2C_FREQ;
+#else
+        const uint32_t freq = BOARD_I2C_FREQ;
+#endif
         xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
         const bool ok = n == 3 ? M5.In_I2C.writeRegister8(a, r, v, freq) : true;
         const uint8_t now = M5.In_I2C.readRegister8(a, r, freq);
@@ -1479,6 +1485,7 @@ void setup() {
   g_emu_fb = (uint16_t*)heap_caps_aligned_calloc(128, 1, (size_t)EMU_W * EMU_H * 2, MALLOC_CAP_SPIRAM);
   ppa_client_config_t pc = {};
   pc.oper_type = PPA_OPERATION_SRM;
+  pc.data_burst_length = PPA_DATA_BURST_LENGTH_64;  // throttle PPA so DSI can fetch framebuffer from PSRAM (fixes DSI underrun/flicker)
   if (!g_panel_fb || !g_emu_fb || ppa_register_client(&pc, &g_ppa) != ESP_OK) {
     show_status("Hardware setup failed", "panel frame buffer / PPA / memory");
     for (;;) delay(1000);

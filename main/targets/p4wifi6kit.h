@@ -1,28 +1,34 @@
 /* targets/p4wifi6kit.h -- Waveshare ESP32-P4-WIFI6-DEV-KIT board profile.
  *
- * STATUS: SKELETON, NOT VERIFIED YET. The pin map below is the Nano's and is
- * only a placeholder -- the DEV-KIT's own schematic must be checked first
- * (its onboard ESP32-C6 SDIO wiring and audio codec pins are the main
- * unknowns). This header deliberately fails to compile (#error) so nobody
- * can flash a wrong pin map by accident. Fill in the real values, delete
- * the #error, then build with -DESP386_TARGET=p4wifi6kit.
+ * Pin map extracted from the board's official example source
+ * (github.com/waveshareteam/ESP32-P4-Platform, factory example -> BSP
+ * `waveshare/esp32_p4_platform` 2.0.1 on IDF 6.1.1), cross-checked against
+ * our working nano386 values: the DEV-KIT follows the same Waveshare P4
+ * reference wiring as the NANO -- every pin we need matches it exactly
+ * (I2C 7/8, I2S 13/12/10/9/11, PA 53, SD slot0 39-44, backlight LDO
+ * 0x45/0x96, C6 over esp_hosted default SDIO 14-19 + reset 54).
  *
- * Likely shared with nano386: the JD9366-family 800x1280 DSI panel family,
- * the C6-over-SDIO WiFi (esp_hosted), USB host stack, the emulator core.
- * See docs/PORTING.md.
+ * STATUS: pins from the authoritative source, NOT yet hardware verified.
+ * First bring-up: flash like the NANO (native USB CDC, normal esptool),
+ * then walk the docs/PORTING.md checklist. Ethernet pins below are copied
+ * from the NANO and still unverified (the BSP defines no ETH pins; the
+ * onboard 100M port is optional web transport only).
+ *
+ * The board has no panel of its own: it takes the same 800x1280 JD9366
+ * DSI module family as the other targets. If a different panel is mounted,
+ * fix the timing section first.
  */
-#error "p4wifi6kit target: pin map not filled in from the DEV-KIT schematic yet (see targets/p4wifi6kit.h)"
-
 #pragma once
 
 #include <Arduino.h>
 #include <soc/soc_caps.h>
 
-// ---- TODO: verify every value below against the DEV-KIT schematic ----------
+// ---- MIPI DSI panel (JD9366 family, 800 x 1280, 2-lane) ----------------------
 #define BOARD_PANEL_W        800
 #define BOARD_PANEL_H        1280
 #define BOARD_PANEL_LANES    2
 #define BOARD_DPI_FREQ_MHZ   76
+// DPI timing from JD9366_800_1280_PANEL_60HZ_DPI_CONFIG (verified factory values)
 #define BOARD_HSYNC_BACK     28
 #define BOARD_HSYNC_PULSE    8
 #define BOARD_HSYNC_FRONT    40
@@ -30,23 +36,35 @@
 #define BOARD_VSYNC_PULSE    8
 #define BOARD_VSYNC_FRONT    140
 
+// Software backlight: on-chip LDO, I2C address 0x45, register 0x96 -- the
+// BSP's bsp_display_brightness_set() does exactly this (100 kHz, 0-255).
+// (the LDO only answers at 100 kHz -- see M5Unified.h setBrightness).
 #define BOARD_BACKLIGHT_ADDR 0x45
 #define BOARD_BACKLIGHT_REG  0x96
 #define BOARD_I2C_SDA        7
 #define BOARD_I2C_SCL        8
-#define BOARD_I2C_FREQ      400000
+#define BOARD_I2C_FREQ       400000
 
+// Touch: the mounted panel decides. Same rule as the NANO: a JD9366 TDDI
+// must NOT be plain-probed (it wedges the whole I2C bus) and the vendor
+// backdoor protocol is an OSPTek-only path (BOARD_TOUCH_TDDI_DIRECT, which
+// stays undefined here) -- so touch is off until that panel is proven; the
+// USB mouse works the panel either way.
 #define BOARD_TOUCH_TDDI_ADDR 0x68
 #define BOARD_TOUCH_GT911_ADDR 0x5D
 #define BOARD_TOUCH_GT911_ALT  0x14
 
+// ---- SDMMC (Slot 0, 4-bit, high speed) ------------------------------------
 #define BOARD_SD_CLK         43
 #define BOARD_SD_CMD         44
 #define BOARD_SD_D0          39
 #define BOARD_SD_D1          40
 #define BOARD_SD_D2          41
 #define BOARD_SD_D3          42
+// P4 IO_MUX defaults for slot 0 are these pins -> no re-init needed.
+// (Slot 1 is the C6's SDIO -- do NOT put the card there.)
 
+// ---- Audio: ES8311 codec + amp (BSP: BSP_I2S_* / BSP_POWER_AMP_IO) ---------
 #define BOARD_I2S_MCLK       13
 #define BOARD_I2S_SCLK       12
 #define BOARD_I2S_LRCK       10
@@ -56,10 +74,17 @@
 #define BOARD_ES8311_ADDR    0x18
 #define BOARD_AUDIO_RATE     44100
 
+// ---- WiFi: the on-board ESP32-C6, over SDIO (esp_hosted) -------------------
+// esp_hosted's P4 defaults (CLK=18, CMD=19, D0-D3=14-17, reset=54) -- the
+// DEV-KIT wires its C6 the same way; no sdkconfig overrides needed.
+
+// ---- RJ45 (onboard 100M, optional web transport) -- TODO verify vs schematic
 #define BOARD_ETH_MDC        31
 #define BOARD_ETH_MDIO       52
 #define BOARD_ETH_RST        51
 
+// m5stack's HardwareSerial adds setTxTimeoutMs(); the generic esp32 core does
+// not. Map it to setTimeout() (used only by the serial screen-dump command).
 #ifndef setTxTimeoutMs
 #define setTxTimeoutMs(ms) setTimeout(ms)
 #endif
