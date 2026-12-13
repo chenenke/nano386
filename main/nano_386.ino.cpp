@@ -1127,6 +1127,16 @@ static void handle_serial() {
     } else if (line == "i2cwatch 0" || line == "i2cwatch 1") {   // the bus watch (above)
       g_i2c_watch = line.endsWith("1");
       Serial.printf("i2c watch %s\n", g_i2c_watch ? "on" : "off");
+    } else if (line == "gtwatch 0" || line == "gtwatch 1") {   // GT911 status register watch (touch diagnostics)
+      M5.Touch.gtWatch(line.endsWith("1"));
+      Serial.printf("GT911 watch %s\n", line.endsWith("1") ? "on" : "off");
+    } else if (line.startsWith("gt ")) {   // raw GT911 register read: "gt 814e", "gt 814f 8"
+      int p = line.indexOf(' ', 3);
+      uint16_t reg = (uint16_t)strtoul(line.substring(3).c_str(), nullptr, 16);
+      uint8_t len = p < 0 ? 8 : (uint8_t)strtoul(line.substring(p + 1).c_str(), nullptr, 10);
+      xSemaphoreTake(g_i2c_lock, portMAX_DELAY);
+      M5.Touch.gtDump(reg, len);
+      xSemaphoreGive(g_i2c_lock);
     } else if (line == "spk restart") {   // the speaker codec set up again, its sound running on (audio.h)
       audio_spk_restart();
     } else if (line == "spk tone") {   // the whole output chain without the PC: 660 Hz for 1.5 s, then the codec's state

@@ -256,6 +256,7 @@ private:
 #endif
 #ifdef BOARD_TOUCH_GT911_ENABLE
   uint8_t _gt_addr = BOARD_TOUCH_GT911_ADDR;
+  bool _gt_watch = false;
 #endif
 
 #ifdef BOARD_TOUCH_TDDI_DIRECT
@@ -406,20 +407,42 @@ private:
   // GT911 (and every GT9xx) uses a 16-bit register address. The old code read
   // only one byte (0x4E/0x01), i.e. the wrong registers, which is why the chip
   // answered I2C probes but never produced points.
-  bool gtWrite(uint16_t reg, uint8_t val) {
+  // The GT911 shares GPIO7/8 with the ES8311 codec and the SD card's on-chip LDO.
+  // Those other users (different I2C drivers) leave the Wire peripheral wedged after
+  // boot: the probe's ID read works, but every later transaction NACKs. Recover by
+  // re-initialising Wire, but only when a transaction actually fails, so normal
+  // polling does not fight the other drivers for the pins on every call.
+  bool _gt_raw_write(uint16_t reg, uint8_t val) {
     Wire.beginTransmission(_gt_addr);
     Wire.write((uint8_t)(reg >> 8)); Wire.write((uint8_t)reg);
     Wire.write(val);
     return Wire.endTransmission() == 0;
   }
-  bool gtRead(uint16_t reg, uint8_t* buf, size_t len) {
+  bool _gt_raw_read(uint16_t reg, uint8_t* buf, size_t len) {
     Wire.beginTransmission(_gt_addr);
     Wire.write((uint8_t)(reg >> 8)); Wire.write((uint8_t)reg);
-    if (Wire.endTransmission(false) != 0) { memset(buf, 0, len); return false; }
+    if (Wire.endTransmission(true) != 0) return false;
     const size_t got = Wire.requestFrom((int)_gt_addr, (int)len, (int)true);
-    if (got != len) { memset(buf, 0, len); return false; }
+    if (got != len) return false;
     for (size_t i = 0; i < len; ++i) buf[i] = Wire.read();
     return true;
+  }
+  void _gt_retake(void) {
+    Wire.end();
+    Wire.begin(BOARD_I2C_SDA, BOARD_I2C_SCL, BOARD_I2C_FREQ);
+  }
+  bool gtWrite(uint16_t reg, uint8_t val) {
+    if (_gt_raw_write(reg, val)) return true;
+    _gt_retake();
+    return _gt_raw_write(reg, val);
+  }
+  bool gtRead(uint16_t reg, uint8_t* buf, size_t len) {
+    if (_gt_raw_read(reg, buf, len)) return true;
+    memset(buf, 0, len);
+    _gt_retake();                       // bus was stolen by the codec/LDO: re-take it
+    if (_gt_raw_read(reg, buf, len)) return true;
+    memset(buf, 0, len);
+    return false;
   }
   void gtReset() {
     uint8_t id[4] = {0};
@@ -427,26 +450,41 @@ private:
       id[3] = 0;
       Serial.printf("[nano] touch: GT911 id %.4s at 0x%02X\n", (char*)id, _gt_addr);
     }
-    // Vendor init: command 0x02 = soft reset, then 0x00 = normal operation.
+    // Vendor STM32/GT9xx init: soft reset (0x02) then normal operation (0x00).
+    // 0x8040 reads 0xFF without this (controller not scanning, 0x814E stays 0).
     gtWrite(0x8040, 0x02); delay(10); gtWrite(0x8040, 0x00); delay(100);
   }
 #endif
   void readGT911() {
 #ifdef BOARD_TOUCH_GT911_ENABLE
     uint8_t hdr[1] = {0};
-    if (!gtRead(0x814E, hdr, 1)) { _n = 0; return; }
-    if (hdr[0] & 0x80) gtWrite(0x814E, 0x00);   // clear the "data ready" flag
+    if (!gtRead(0x814E, hdr, 1)) {
+      static uint32_t ferr = 0;
+      if (++ferr <= 4 || ferr % 500 == 0) Serial.println("[nano] touch GT911: status read FAILED");
+      _n = 0; return;
+    }
+    if (_gt_watch) {
+      static uint32_t w = 0;
+      if (++w % 10 == 1) Serial.printf("[nano] GT911 814E=0x%02X\n", hdr[0]);
+    }
     int n = hdr[0] & 0x0F;
-    if (n > 5) n = 5;
-    if (!n) { _n = 0; return; }
-    // GT911 point 1 starts at 0x8150, 6 bytes each: XL,XH,YL,YH,size,reserved.
-    uint8_t b[30] = {0};
-    if (!gtRead(0x8150, b, (size_t)(n * 6))) { _n = 0; return; }
+    if (!(hdr[0] & 0x80) || n == 0 || n > 5) {
+      if (hdr[0] & 0x80) gtWrite(0x814E, 0x00);   // stale data: clear it
+      _n = 0; return;
+    }
+    // Vendor/esp_lcd_touch_gt911 format: status at 0x814E, then points from 0x814F,
+    // 8 bytes each: track_id, XL, XH, YL, YH, sizeL, sizeH, reserved. Crucially the
+    // status flag is cleared AFTER reading the coordinates (clearing first resets the
+    // controller's report buffer and the following reads come back empty).
+    uint8_t b[40] = {0};
+    bool ok = gtRead(0x814F, b, (size_t)(n * 8));
+    gtWrite(0x814E, 0x00);                        // clear only after reading
+    if (!ok) { _n = 0; return; }
     _n = 0;
     for (int i = 0; i < n; ++i) {
-      const int off = i * 6;
-      int px = ((int)b[off + 1] << 8) | b[off];
-      int py = ((int)b[off + 3] << 8) | b[off + 2];
+      const int off = i * 8;
+      int px = ((int)b[off + 2] << 8) | b[off + 1];
+      int py = ((int)b[off + 4] << 8) | b[off + 3];
       if (px >= BOARD_PANEL_W || py >= BOARD_PANEL_H) continue;
       const int lxx = lx(px, py), lyy = ly(px, py);
       static uint32_t dbg = 0;
@@ -458,6 +496,21 @@ private:
     _n = 0;
 #endif
   }
+public:
+  // Serial diagnostics: raw GT911 register dump + status watch (no touch needed to probe).
+  void gtDump(uint16_t reg, uint8_t len = 16) {
+#ifdef BOARD_TOUCH_GT911_ENABLE
+    uint8_t b[32] = {0};
+    if (len > sizeof(b)) len = sizeof(b);
+    bool ok = gtRead(reg, b, len);
+    Serial.printf("[nano] GT911 reg 0x%04X len=%u %s:", reg, len, ok ? "ok" : "FAIL");
+    for (uint8_t i = 0; i < len; ++i) Serial.printf(" %02X", b[i]);
+    Serial.println();
+#else
+    (void)reg; (void)len; Serial.println("[nano] GT911 not enabled on this target");
+#endif
+  }
+  void gtWatch(bool on) { _gt_watch = on; }
 public:
   NanoTouch(NanoI2C* i2c) : _i2c(i2c) {}
   void begin() { if (!probe()) Serial.println("[nano] touch: no controller found"); }
