@@ -1,0 +1,35 @@
+# Build outputs
+build/
+build_*/
+*.o
+*.obj
+*.a
+*.elf
+*.bin
+*.map
+*.pyc
+__pycache__/
+
+# Third-party libraries pulled in by IDF component manager / M5GFX (not edited here)
+managed_components/
+components/M5GFX/
+
+# Embedded / vendored git metadata (never useful in a snapshot)
+.git/
+.git.upstream/
+**/.git/
+**/.git.upstream/
+.osptek_flashed_marker
+
+# Serial / build logs and temporary dumps (not source)
+*.log
+*.png
+*.bak
+*.bak_*
+sdkconfig.bak_*
+
+# Local editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

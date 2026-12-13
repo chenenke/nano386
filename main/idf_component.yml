@@ -1,0 +1,10 @@
+## IDF Component Manager Manifest File
+dependencies:
+  waveshare/esp32_p4_platform: "2.0.1"   # board BSP: DSI panel (JD9365), SD, USB host power, LVGL adapter
+  lvgl/lvgl:
+    version: "^9"
+    public: true
+  espressif/usb_host_hid: "^1.0.1"       # USB keyboard/mouse class driver (hub handled by usb lib)
+  # WiFi via the on-board ESP32-C6 (same lanes as Waveshare factory firmware, IDF 6.1):
+  espressif/esp_wifi_remote: ">=1.6,<2.0"
+  espressif/esp_hosted: ">=2.12,<3.0"
