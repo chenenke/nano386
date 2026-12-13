@@ -640,8 +640,14 @@ static void side_touch(int x, int y, int kind, int64_t now) {
     return;
   }
   if (g_side_pressed < 0) return;
-  if (kind == 2) {   // slid off the button: nothing
-    if (g_side_pressed != SB_N && side_button_at(x, y) != g_side_pressed) g_side_pressed = -1;
+  if (kind == 2) {   // finger moved while held
+    // A GT911 report jitters to a neighbouring button row (y 104 -> 265) or drops a
+    // frame while the finger sits perfectly still on a HOLD button. Do not cancel the
+    // hold on that: it stays committed to the button it started on until the finger
+    // lifts. Only a real slide off the side panel into the PC picture cancels it.
+    if (g_side_fired || g_side_pressed == SB_N) return;
+    const bool still_on_side = x < SIDE_W || x >= SCR_W - SIDE_W;
+    if (!still_on_side) g_side_pressed = -1;
     return;
   }
   const int i = g_side_pressed;

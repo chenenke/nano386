@@ -14,6 +14,11 @@ static constexpr int64_t TAP_MS = 220;        // a touch shorter than this, that
 static constexpr int TAP_MOVE = 12;           // "hardly": screen pixels
 static constexpr int64_t TAP_GAP_MS = 250;    // a touch this soon after a tap drags
 static constexpr int64_t CLICK_MS = 40;       // how long a tap holds the button
+// A side button's hold is timed in side_ui.h by how long g_side_pressed stays put. A GT911
+// stops reporting while the finger is perfectly still and the shared GPIO7/8 bus is stolen
+// by the codec/SD for a frame or two, so a single n==0 frame is NOT a finger lift there:
+// tolerate short dropouts before ending a side press, otherwise the 1 s hold never adds up.
+static constexpr int64_t SIDE_LOST_GRACE_MS = 250;
 static constexpr int EDGE_PX = 40, SWIPE_PX = 120;   // the top edge, and how far down a swipe from it goes
 
 static float g_mouse_gain = 1.0f;             // PS/2 counts per screen pixel of finger movement
@@ -24,7 +29,7 @@ struct Touchpad {
   bool down = false, dragging = false, side = false;   // side: a touch the margins' buttons have (side_ui.h)
   int fingers = 0;                            // most fingers seen during this touch
   int x = 0, y = 0, x0 = 0, y0 = 0, travel = 0;
-  int64_t t_down = 0, t_last_tap = -10000, release_at = 0;
+  int64_t t_down = 0, t_last_tap = -10000, release_at = 0, side_last_seen = 0;
   float fx = 0, fy = 0;                       // movement not yet sent (fractions of a count)
   int buttons = 0;
   uint32_t taps = 0, right_taps = 0;
@@ -61,10 +66,15 @@ static void touch_poll() {
       t.down = t.side = true;
       t.x = d.x;
       t.y = d.y;
+      t.side_last_seen = now;
       side_touch(d.x, d.y, 1, now);
       return;
     }
     if (t.side) {
+      // A report arrived: the finger is still there. Keep the hold alive even if the
+      // coordinates jitter onto a neighbouring button -- side_touch(kind=2) below ignores
+      // such jitter while held, so the 1 s timer in side_poll() is not restarted.
+      t.side_last_seen = now;
       t.x = d.x;
       t.y = d.y;
       side_touch(d.x, d.y, 2, now);
@@ -109,12 +119,17 @@ static void touch_poll() {
     return;
   }
   if (!t.down) return;
-  t.down = false;   // finger up
   if (t.side) {
+    // No report this frame. A still finger / stolen I2C bus can drop reports for a few
+    // polls: do not call side_touch(up) yet, or the hold timer is cleared. Only end the
+    // press after the finger has been absent for the whole grace window.
+    if (now - t.side_last_seen < SIDE_LOST_GRACE_MS) return;
+    t.down = false;
     t.side = false;
     side_touch(t.x, t.y, 0, now);
     return;
   }
+  t.down = false;   // finger up
   const bool tap = now - t.t_down < TAP_MS && t.travel < TAP_MOVE && t.y0 >= EDGE_PX;
   if (t.dragging) {
     t.dragging = false;
