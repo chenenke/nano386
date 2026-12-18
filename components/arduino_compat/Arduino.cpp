@@ -37,7 +37,10 @@ void pinMode(uint8_t pin, uint8_t mode)
 {
     gpio_config_t cfg = {};
     cfg.pin_bit_mask = 1ULL << pin;
-    cfg.mode = (mode == INPUT) ? GPIO_MODE_INPUT
+    // INPUT_PULLUP must stay an INPUT: treating it as an output makes
+    // gpio_config() reserve the pad, which blocked GPIO50 from being used as
+    // the EMAC RMII REF_CLK input on ESP32-P4-ETH.
+    cfg.mode = (mode == INPUT || mode == INPUT_PULLUP) ? GPIO_MODE_INPUT
              : (mode == OUTPUT_OPEN_DRAIN) ? GPIO_MODE_OUTPUT_OD
              : GPIO_MODE_OUTPUT;
     cfg.pull_up_en = (mode == INPUT_PULLUP) ? GPIO_PULLUP_ENABLE : GPIO_PULLUP_DISABLE;

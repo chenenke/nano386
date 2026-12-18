@@ -14,6 +14,12 @@
 #pragma once
 #include <Arduino.h>
 #include <IPAddress.h>
+#include <esp_netif.h>      // IDF-builtin: needed to start the lwIP/tcpip thread
+#include <esp_event.h>
+#ifdef BOARD_HAS_ETHERNET
+#include "ethernet_init.h"  // example_eth_init(): IP101 PHY driver (ethernet_init component)
+#include <esp_eth_netif_glue.h>
+#endif
 
 enum wl_status_t {
   WL_NO_SHIELD = 255, WL_IDLE_STATUS = 0, WL_NO_SSID_AVAIL = 1,
@@ -23,6 +29,9 @@ enum wl_status_t {
 #define WIFI_SCAN_RUNNING (-1)
 #define WIFI_SCAN_FAILED  (-2)
 #define WIFI_STA 1
+// settings_ui.h compares encryptionType() against this; our shim always
+// returns 0 ("open") since there are no networks on a board without a radio.
+#define WIFI_AUTH_OPEN 0
 
 class NanoWiFi {
 public:
@@ -47,11 +56,43 @@ public:
 
 extern NanoWiFi WiFi;
 
-// guest_net.h calls Network.begin() to make sure lwIP is up before the PC's NAT
-// bridge starts. With no WiFi driver there is nothing to seed; stay idempotent.
+// guest_net.h calls Network.begin() to bring up the lwIP/tcpip thread before
+// it uses tcpip_callback() for the PC's NAT bridge. Even with no WiFi radio,
+// the IDF lwIP stack must be initialised or tcpip_callback asserts "Invalid
+// mbox".
+//
+// ESP32-P4-ETH: this board has NO C6 but DOES have an on-board IP101GRI Fast
+// Ethernet PHY (RMII, MDC=GPIO31, MDIO=GPIO52, RST=GPIO51, auto PHY addr).
+// Start it here so it becomes netif_default; guest_net.h then NATs the emulated
+// PC's 192.168.77.0/24 through the Ethernet link (sdkconfig.defaults already
+// enables LWIP_IP_FORWARD / IPV4_NAPT / PORTMAP). IP is via DHCP, so it works
+// on any network; with no cable the driver just stays link-down, harmless.
 class NanoNetwork {
 public:
-  bool begin(void) { return true; }
+  bool begin(void) {
+    (void)esp_netif_init();
+    (void)esp_event_loop_create_default();
+#ifdef BOARD_HAS_ETHERNET
+    static bool eth_started = false;
+    if (!eth_started) {
+      eth_started = true;   // once, even on failure (do not spin during boot)
+      uint8_t cnt = 0;
+      esp_eth_handle_t* handles = nullptr;
+      esp_err_t e = example_eth_init(&handles, &cnt);
+      if (e == ESP_OK && cnt > 0) {
+        esp_netif_config_t cfg = ESP_NETIF_DEFAULT_ETH();
+        esp_netif_t* eth = esp_netif_new(&cfg);
+        esp_netif_attach(eth, esp_eth_new_netif_glue(handles[0]));
+        esp_netif_dhcpc_start(eth);   // DHCP: becomes the PC's uplink
+        esp_eth_start(handles[0]);
+        Serial.printf("[nano] eth: IP101 link up (%u port), DHCP started\n", cnt);
+      } else {
+        Serial.printf("[nano] eth: init failed: %s\n", esp_err_to_name(e));
+      }
+    }
+#endif
+    return true;
+  }
 };
 extern NanoNetwork Network;
 

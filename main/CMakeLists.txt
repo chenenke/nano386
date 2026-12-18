@@ -15,12 +15,11 @@ idf_component_register(
                "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/tiny386"
   REQUIRES arduino_compat
            M5GFX
+           ethernet_init
            espressif__usb
            espressif__usb_host_hid
            lvgl__lvgl
            esp_wifi
-           espressif__esp_wifi_remote
-           espressif__esp_hosted
            esp_driver_ppa
            esp_mm
            esp_lcd

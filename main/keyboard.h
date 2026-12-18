@@ -10,7 +10,13 @@
 #pragma once
 
 static constexpr uint8_t KBD_ADDR = 0x6D;
-static constexpr int KBD_SDA = 0, KBD_SCL = 1, KBD_INT = 50;
+// The Tab5 keyboard's INT is GPIO50. ESP32-P4-ETH uses that pad for the
+// IP101's RMII REF_CLK, so that target defines BOARD_KBD_INT=-1 (no keyboard
+// module fitted there; USB HID is used instead).
+#ifndef BOARD_KBD_INT
+#define BOARD_KBD_INT 50
+#endif
+static constexpr int KBD_SDA = 0, KBD_SCL = 1, KBD_INT = BOARD_KBD_INT;
 static constexpr uint32_t KBD_FREQ = 400000;
 static constexpr int64_t KBD_PROBE_MS = 2000;   // look for a keyboard this often while none answers
 static constexpr int64_t KBD_POLL_MS = 100;     // read the queue at least this often, should an INT edge be missed
@@ -185,7 +191,9 @@ static void kbd_release_all() {   // keys held when the keyboard went away
 }
 
 static void kbd_begin() {
+#if BOARD_KBD_INT >= 0
   pinMode(KBD_INT, INPUT_PULLUP);
+#endif
   // M5Unified's external bus (port 0) is otherwise for Port A, which this firmware doesn't use
   M5.Ex_I2C.begin(I2C_NUM_0, KBD_SDA, KBD_SCL);
 }
@@ -202,7 +210,11 @@ static void kbd_poll() {
     Serial.printf("keyboard found (firmware 0x%02X)\n", k.version);
   }
   bool ok = kbd_leds(now);
+#if BOARD_KBD_INT >= 0
   if (ok && digitalRead(KBD_INT) == HIGH && now < k.next_poll) return;
+#else
+  if (ok && now < k.next_poll) return;   // no INT line: poll at KBD_POLL_MS
+#endif
   k.next_poll = now + KBD_POLL_MS;
   uint8_t n = 0;
   ok = ok && M5.Ex_I2C.readRegister(KBD_ADDR, KBD_REG_EVENT_NUM, &n, 1, KBD_FREQ);

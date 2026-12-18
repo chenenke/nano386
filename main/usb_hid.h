@@ -236,7 +236,12 @@ static void usb_lib_task(void*) {
   usb_host_config_t hc = {};
   hc.skip_phy_setup = false;
   hc.intr_flags = ESP_INTR_FLAG_LEVEL1;
-  hc.peripheral_map = BIT(0) | BIT(1);   // P4 has HS + FS OTG; enable both
+  // Only the HS OTG peripheral (BIT0) is wired to the board's Type-A/4P USB
+  // port. Enabling the FS OTG too (BIT1) reserves GPIO49/50 -- and GPIO50 is
+  // the EMAC RMII REF_CLK on the ETH board, which then makes Ethernet fail
+  // with "GPIO 50 is already reserved". Keep BIT0 only so USB keys/mice and
+  // the on-board IP101 Ethernet can coexist.
+  hc.peripheral_map = BIT(0);
   esp_err_t e = usb_host_install(&hc);
   Serial.printf("[nano] usb_host_install: %d (peripheral_map=0x%x)\n", (int)e, hc.peripheral_map);
   if (e != ESP_OK) {

@@ -80,8 +80,12 @@
 #define BOARD_ES8311_ADDR    0x18
 #define BOARD_AUDIO_RATE     44100
 
-// ---- No WiFi co-processor on this board ------------------------------------
+// ---- Network: no C6 (no WiFi/BT), but on-board IP101 Ethernet ---------------
 #define BOARD_NO_WIFI        1
+#define BOARD_HAS_ETHERNET   1     // IP101GRI RMII: MDC=31 MDIO=52 RST=51 (sdkconfig.defaults)
+// GPIO50 is the IP101 RMII REF_CLK input on this board. The Tab5 keyboard
+// module (GPIO50 INT) is not fitted here -- USB HID provides keyboard/mouse.
+#define BOARD_KBD_INT       (-1)
 
 #ifndef setTxTimeoutMs
 #define setTxTimeoutMs(ms) setTimeout(ms)
