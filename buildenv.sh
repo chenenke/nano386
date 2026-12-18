@@ -1,0 +1,5 @@
+export IDF_TOOLS_PATH="C:\Espressif\tools"
+export IDF_PATH="C:\esp\v6.1.1\esp-idf"
+export ESP_IDF_VERSION="6.1"
+export IDF_CCACHE_ENABLE="1"
+export PATH="/c/Espressif/tools/ccache/4.12.1:/c/Espressif/tools/cmake/4.0.3/bin:/c/Espressif/tools/ninja/1.12.1:/c/Espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/bin:/c/Espressif/tools/python/v6.1.1/venv/Scripts:/c/Espressif/tools/idf-exe/1.0.3:$PATH"
