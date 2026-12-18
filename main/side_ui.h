@@ -86,7 +86,7 @@ static void side_touch(int x, int y, int kind, int64_t now);
 // ---- the LVGL displays
 
 static void side_flush(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
-  if (g_side_on && !g_panel_open)
+  if (g_side_on && !g_panel_open && !g_tt_open)
     ppa_blit(px, (d == g_side_disp[0] ? 0 : SCR_W - SIDE_W) + a->x1, a->y1, lv_area_get_width(a), lv_area_get_height(a));
   lv_display_flush_ready(d);
 }
@@ -525,11 +525,11 @@ static void side_state_poll() {
 static bool g_vm_side_down = false;   // the virtual pointer holds a side button
 
 static bool vmouse_side_here() {   // the pointer is over the side panels: its mouse reports are theirs, not the PC's
-  return !g_panel_open && (g_vm_side_down || side_owns(g_vm_x, g_vm_y));
+  return !g_panel_open && !g_tt_open && (g_vm_side_down || side_owns(g_vm_x, g_vm_y));
 }
 
 static void vmouse_side_poll(int64_t now) {
-  if (g_panel_open) {   // then it is the panel's cursor (settings_ui.h)
+  if (g_panel_open || g_tt_open) {   // then it is the panel/tutor's cursor (settings_ui.h)
     g_vm_side_down = false;
     return;
   }
@@ -591,7 +591,7 @@ static void side_poll(int64_t now) {
     }
   }
   side_state_poll();
-  if (!g_side_made || g_panel_open) return;
+  if (!g_side_made || g_panel_open || g_tt_open) return;
   static int64_t holi_checked = 0;
   if (now - holi_checked >= 10000 || g_side_holi_force >= 0) {   // (the date, every 10 s)
     holi_checked = now;

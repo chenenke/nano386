@@ -72,8 +72,14 @@ static const uint8_t HID_TO_LINUX[0x53] = {
 static constexpr int LK_LSHIFT = 42, LK_LCTRL = 29, LK_LALT = 56, LK_CAPS = 58;
 
 static bool g_panel_open = false;          // the settings panel is shown (settings_ui.h)
+static volatile bool g_tt_open = false;    // the built-in typing tutor owns the screen and the keys (typing_tutor.h)
 static void panel_toggle();
 static void kbd_type_in_panel(KbdKey k);
+static void tt_open();
+static void tt_close();
+static void tt_toggle();
+static void tt_poll();
+static void tt_key(KbdKey k);
 
 struct Kbd {
   bool present = false;
@@ -98,11 +104,14 @@ static void kbd_event(uint8_t raw) {
   if (row > 4 || col > 13) return;
   const int i = row * 14 + col;
   ++g_kbd.keys;
-  if (i == 0 && g_kbd.sym) {   // Sym + Esc: the settings panel
-    if (pressed) panel_toggle();
+  if (i == 0 && g_kbd.sym) {   // Sym + Esc: the settings panel, or leave the typing tutor
+    if (pressed) {
+      if (g_tt_open) tt_close();
+      else panel_toggle();
+    }
     return;
   }
-  const bool to_pc = !g_panel_open;
+  const bool to_pc = !g_panel_open && !g_tt_open;
   switch (i) {
     case KIDX_SYM: g_kbd.sym = pressed; return;
     case KIDX_AA:
@@ -121,14 +130,15 @@ static void kbd_event(uint8_t raw) {
     if (pressed) set_volume(g_volume + (i == KIDX_UP ? 16 : -16));
     return;
   }
-  if (!to_pc) {   // typing into the panel: Aa is Shift
+  if (!to_pc) {   // typing into the panel or the tutor: Aa is Shift
     if (!pressed) return;
     KbdKey k = KBD_BASE[i];
     if (g_kbd.sym)
       for (const KbdSym& s : KBD_SYM)
         if (s.idx == i) k = s.key;
     if (g_kbd.aa) k.mod |= KMOD_SHIFT;
-    kbd_type_in_panel(k);
+    if (g_tt_open) tt_key(k);
+    else kbd_type_in_panel(k);
     return;
   }
   if (pressed) {

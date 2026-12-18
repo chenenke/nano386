@@ -320,10 +320,16 @@ static void usb_kbd_poll() {
     const bool tog = (usb_has(r, HID_SCROLL_LOCK) && !usb_has(held, HID_SCROLL_LOCK))
                   || (g_panel_open && usb_has(r, 0x29) && !usb_has(held, 0x29))
                   || ((r[0] & 0x11) && (r[0] & 0x44) && usb_has(r, 0x13) && !usb_has(held, 0x13));
-    if (tog) {   // the settings panel
+    if (tog && !g_tt_open) {   // the settings panel (the tutor has its own Esc)
       usb_kbd_release_all();
       memcpy(held, r, 8);
       panel_toggle();
+      continue;
+    }
+    if (g_tt_open) {   // typing into the built-in tutor: new keys only
+      for (int i = 2; i < 8; ++i)
+        if (r[i] > 3 && !usb_has(held, r[i])) tt_key({r[i], (uint8_t)(r[0] & 0x22 ? KMOD_SHIFT : 0)});
+      memcpy(held, r, 8);
       continue;
     }
     if (g_panel_open) {   // typing into the panel: new keys only

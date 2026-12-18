@@ -347,6 +347,7 @@ static const char* pc_state() {
 #include "settings_ui.h"
 #include "screenshot.h"
 #include "side_ui.h"
+#include "typing_tutor.h"
 #include "src/xip.h"
 
 // ---- display ------------------------------------------------------------------------------------------------
@@ -819,6 +820,14 @@ static void handle_serial() {
       Serial.printf("PSUM %08x\n", (unsigned)h);
     } else if (line.startsWith("type ")) {
       g_typing += unescape(line.substring(5));
+    } else if (line == "tt" || line.startsWith("tt ")) {   // tt: open the built-in typing tutor, tt off: close
+      String arg = line.substring(3);
+      arg.trim();
+      if (arg == "off" || arg == "0") tt_close();
+      else tt_open();
+    } else if (line.startsWith("ttkey ")) {   // ttkey 04 16: inject USB HID codes into the tutor (no keyboard)
+      for (char* t = strtok((char*)line.c_str() + 6, " "); t; t = strtok(nullptr, " "))
+        tt_key({(uint8_t)strtol(t, nullptr, 16), 0});
     } else if (line.startsWith("key ")) {   // key 1d 3a: press HID 0x1d and 0x3a together, then release
       uint8_t codes[8];
       int n = 0;
@@ -1293,6 +1302,11 @@ static void display_task(void*) {
     clock_poll();
     disk_poll();
     type_poll();
+    if (g_tt_open) {   // the built-in typing tutor owns the screen, keys and LVGL timer
+      tt_poll();
+      vTaskDelay(10);
+      continue;
+    }
     const int64_t now = esp_timer_get_time();
     if (g_panel_open) {   // the settings panel instead of the PC's screen
       side_state_poll();   // (pause or resume in the panel: the sound follows at once)

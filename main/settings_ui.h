@@ -98,7 +98,7 @@ static void ppa_blit(const void* src, int x, int y, int w, int h) {
 
 static void ui_flush(lv_display_t* d, const lv_area_t* a, uint8_t* px) {
   // (LVGL runs while the panel is closed too, for the side panels: side_ui.h; panel_open draws it all anew)
-  if (g_panel_open) ppa_blit(px, a->x1, a->y1, lv_area_get_width(a), lv_area_get_height(a));
+  if (g_panel_open || g_tt_open) ppa_blit(px, a->x1, a->y1, lv_area_get_width(a), lv_area_get_height(a));
   lv_display_flush_ready(d);
 }
 
@@ -112,7 +112,7 @@ static lv_obj_t* g_cursor = nullptr;
 
 static void ui_touch(lv_indev_t*, lv_indev_data_t* d) {   // M5.update() has run in touch_poll()
   static int16_t lx = 0, ly = 0;
-  if (!g_panel_open) {   // (the PC's touches: LVGL runs for the side panels as well)
+  if (!g_panel_open && !g_tt_open) {   // (the PC's touches: LVGL runs for the side panels as well)
     if (g_cursor && !lv_obj_has_flag(g_cursor, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(g_cursor, LV_OBJ_FLAG_HIDDEN);
     d->point.x = lx;
     d->point.y = ly;
@@ -1054,6 +1054,11 @@ static void ui_setup() {
   lv_obj_set_pos(done, LX - 6, DY + 222 + 18);
   lv_obj_set_size(done, LW + 12, 46);
   lv_obj_set_style_text_font(lv_obj_get_child(done, 0), &px_font_32, 0);
+  // The built-in typing tutor: a full-screen TT-style drill on the ESP32 itself.
+  lv_obj_t* typing = ui_button(scr, "TYPING TUTOR", [](lv_event_t*) { tt_open(); }, true);
+  lv_obj_set_pos(typing, RX, DY + 222 + 18);
+  lv_obj_set_size(typing, 300, 46);
+  lv_obj_set_style_text_font(lv_obj_get_child(typing, 0), &px_font_32, 0);
 
   // networks
   constexpr int NH = 272;   // (as tall as the PC's frame: the machines below, as tall as the sliders')
