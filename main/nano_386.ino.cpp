@@ -809,6 +809,9 @@ static void handle_serial() {
       int m = line.substring(5).toInt();
       if (m < 0 || m > 4) Serial.println("diag: 0 white | 1 red | 2 bars | 3 grey | 4 rows | off");
       else { g_diag = m; Serial.printf("diag: %d\n", m); }
+    } else if (line == "usbstats 0" || line == "usbstats 1") {
+      g_usb_stats_enabled = line == "usbstats 1";
+      Serial.printf("usb stats %s\n", g_usb_stats_enabled ? "on" : "off");
     } else if (line == "F" || line == "P") {
       dump_screen(line == "P");
     } else if (line == "text") {   // the screen's text, if it shows text ("TEXT" lines)

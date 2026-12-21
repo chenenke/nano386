@@ -33,6 +33,7 @@ static QueueHandle_t g_usb_q;
 
 struct UsbStats { uint32_t keyboards, mice, reports, mouse_reports; };
 static UsbStats g_ustats = {};
+static volatile bool g_usb_stats_enabled = true;   // serial "usbstats 0|1": silence the periodic log while dumping FB
 
 // Virtual absolute pointer for the settings panel (the NANO screen has NO touch):
 // USB mouse deltas accumulate into LVGL's 1280x720 landscape coordinates. While the
@@ -221,9 +222,10 @@ static void usb_probe_task(void*) {
     }
     if (++stat_div >= 3) {   // every ~6s: is input data actually flowing?
       stat_div = 0;
-      Serial.printf("[nano] usb: stats kbd=%u mouse=%u reports=%u mouse_reports=%u\n",
-                    (unsigned)g_ustats.keyboards, (unsigned)g_ustats.mice,
-                    (unsigned)g_ustats.reports, (unsigned)g_ustats.mouse_reports);
+      if (g_usb_stats_enabled)
+        Serial.printf("[nano] usb: stats kbd=%u mouse=%u reports=%u mouse_reports=%u\n",
+                      (unsigned)g_ustats.keyboards, (unsigned)g_ustats.mice,
+                      (unsigned)g_ustats.reports, (unsigned)g_ustats.mouse_reports);
     }
     vTaskDelay(pdMS_TO_TICKS(2000));
   }
